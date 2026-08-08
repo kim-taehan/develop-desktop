@@ -35,6 +35,9 @@ export async function checkForUpdate(current: string): Promise<CheckResult> {
         },
       },
     )
+    // 릴리스가 하나도 없으면 404 다. 실패가 아니라 **더 새 것이 없다**는 뜻이므로
+    // 그렇게 읽는다 — 첫 릴리스 전까지 모든 사용자가 붉은 사유를 보게 된다.
+    if (response.status === 404) return { ok: true, found: null }
     if (!response.ok) return { ok: false, reason: `GitHub 응답 ${response.status}` }
 
     const body = (await response.json()) as { tag_name?: unknown; html_url?: unknown }

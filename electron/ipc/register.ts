@@ -35,8 +35,19 @@ import type { ProjectRegistry } from '../projects/registry'
 import { ActivityWatch } from '../pty/activity'
 import { CliTerminal } from '../pty/terminal'
 
+/** registerIpc 가 밖으로 내주는 것 */
+export interface IpcHandle {
+  /** 종료 시 호출한다 */
+  dispose: () => void
+  /**
+   * 지금 한 번 확인한다. 앱 메뉴의 「업데이트 확인…」이 부른다 —
+   * 렌더러를 거치면 창이 닫혀 있을 때 갈 곳이 없다.
+   */
+  checkUpdate: () => void
+}
+
 /**
- * IPC 핸들러를 등록하고, 종료 시 호출할 정리 함수를 돌려준다.
+ * IPC 핸들러를 등록하고, 밖에서 쓸 손잡이를 돌려준다.
  *
  * 프로젝트별 터미널은 메인이 쥔다. 탭을 바꿔도 다른 탭의 CLI 는 계속 돌아야
  * 하므로, 화면에 안 보인다고 터미널을 내리지 않는다.
@@ -44,7 +55,7 @@ import { CliTerminal } from '../pty/terminal'
 export function registerIpc(
   getWindow: () => BrowserWindow | null,
   registry: ProjectRegistry,
-): () => void {
+): IpcHandle {
   const terminals = new Map<string, CliTerminal>()
   const watchers = new Map<string, ProjectWatcher>()
   const activity = new Map<string, ActivityWatch>()
@@ -480,13 +491,16 @@ export function registerIpc(
     }
   })
 
-  return () => {
-    updates.dispose()
-    for (const watch of activity.values()) watch.dispose()
-    activity.clear()
-    for (const terminal of terminals.values()) terminal.dispose()
-    terminals.clear()
-    for (const watcher of watchers.values()) watcher.dispose()
-    watchers.clear()
+  return {
+    checkUpdate: () => void updates.checkNow(),
+    dispose: () => {
+      updates.dispose()
+      for (const watch of activity.values()) watch.dispose()
+      activity.clear()
+      for (const terminal of terminals.values()) terminal.dispose()
+      terminals.clear()
+      for (const watcher of watchers.values()) watcher.dispose()
+      watchers.clear()
+    },
   }
 }

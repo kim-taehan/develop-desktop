@@ -68,6 +68,8 @@ irm https://raw.githubusercontent.com/kim-taehan/develop-desktop/main/install.ps
 | `⌘1`…`⌘9` · `⌘←→` | 프로젝트 이동 |
 | `⌃Tab` / `⌃⇧Tab` | 본문 탭 이동 |
 | `⌘P` / `⌘⇧F` | 파일 빠른 열기 / 내용 검색 |
+| `⌘F` | 터미널 안에서 찾기 |
+| `⌘B` | 사이드바 접기 |
 | `⌘⇧Enter` | 여러 프로젝트에 보내기 |
 | `⌘,` | 설정 |
 

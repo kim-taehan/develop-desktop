@@ -82,8 +82,11 @@ describe('shortcutOf — 브로드캐스트', () => {
 
 describe('shortcutOf — 가로채지 않는 것', () => {
   it('CLI 의 조합은 그대로 넘긴다', () => {
-    // shift 없는 ⌘F, shift 붙은 ⌘⇧P, ⌥ 가 섞인 것, 맨 글자, ⌃C
-    expect(shortcutOf(key('f', { meta: true }))).toBeNull()
+    // shift 붙은 ⌘⇧P, ⌥ 가 섞인 것, 맨 글자, ⌃C
+    //
+    // ⌘F 는 여기 있었다. 뺀 이유: xterm 은 mac 의 ⌘ 조합 중 ⌘A 만 처리하고 나머지는
+    // pty 로 보내지 않는다 (evaluateKeyboardEvent) — 넘겨 봐야 CLI 에 닿지 않는
+    // 죽은 키였다. 이제 터미널 찾기가 쓴다.
     expect(shortcutOf(key('p', { meta: true, shift: true }))).toBeNull()
     expect(shortcutOf(key('p', { meta: true, alt: true }))).toBeNull()
     expect(shortcutOf(key('1', { meta: true, alt: true }))).toBeNull()
@@ -105,5 +108,26 @@ describe('shortcutOf — 가로채지 않는 것', () => {
     const textarea = document.createElement('textarea')
     expect(shortcutOf({ ...key('ArrowRight', { meta: true }), target: textarea } as KeyboardEvent))
       .toEqual({ kind: 'project-next' })
+  })
+})
+
+describe('터미널 찾기와 사이드바', () => {
+  // xterm 이 mac 의 ⌘ 조합 중 ⌘A 만 pty 로 넘긴다 — ⌘F 는 지금까지 아무 일도 안 하던 키다
+  it('⌘F 는 터미널 찾기다', () => {
+    expect(shortcutOf(key('f', { meta: true }))).toEqual({ kind: 'terminal-find' })
+  })
+
+  // ⌘⇧F 는 이미 프로젝트 전체 내용 검색이다. 둘이 갈려야 한다.
+  it('⌘⇧F 는 여전히 내용 검색이다', () => {
+    expect(shortcutOf(key('f', { meta: true, shift: true }))).toEqual({ kind: 'search' })
+  })
+
+  it('⌘B 는 사이드바 접기다', () => {
+    expect(shortcutOf(key('b', { meta: true }))).toEqual({ kind: 'sidebar-toggle' })
+  })
+
+  it('맨 f·b 는 그냥 글자다 — CLI 로 간다', () => {
+    expect(shortcutOf(key('f'))).toBeNull()
+    expect(shortcutOf(key('b'))).toBeNull()
   })
 })

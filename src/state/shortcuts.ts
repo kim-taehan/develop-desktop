@@ -4,8 +4,13 @@
 // xterm 의 키 핸들러(CLI 에게 보내지 말지). 규칙이 갈리면 터미널에 포커스가
 // 있을 때만 안 듣는 식으로 어긋난다 — 그래서 판정은 여기 한 곳에 둔다.
 //
-// 가로채는 범위는 좁게 잡는다. CLI 가 쓰는 조합(⌘F·⇧Tab 등)을 뺏으면
+// 가로채는 범위는 좁게 잡는다. CLI 가 쓰는 조합(⇧Tab 등)을 뺏으면
 // 그 CLI 를 쓰는 동안 되돌릴 방법이 없다.
+//
+// **⌘ 조합은 애초에 CLI 에 닿지 않는다.** xterm 은 mac 에서 ⌘A(전체 선택)만 처리하고
+// 나머지 ⌘ 키는 pty 로 보내지 않는다 (evaluateKeyboardEvent). 그래서 ⌘F·⌘B 를
+// 우리가 쓰는 것은 뺏는 것이 아니라 죽어 있던 자리를 쓰는 것이다. ⌃ 조합은 다르다 —
+// 그건 진짜로 CLI 에 간다.
 
 // 이동 단축키는 두 축으로 나눈다: **⌘ 는 바깥(프로젝트), ⌃ 는 안쪽(파일 탭)**.
 // 화면의 층과 같은 순서라 어느 것이 무엇을 옮기는지 외울 것이 없다.
@@ -21,6 +26,10 @@ export type Shortcut =
   | { kind: 'tab-prev' }
   /** 여러 프로젝트에 같은 지시 보내기 */
   | { kind: 'broadcast' }
+  /** 터미널에 흘러간 출력에서 글자 찾기 */
+  | { kind: 'terminal-find' }
+  /** 사이드바를 접었다 편다 */
+  | { kind: 'sidebar-toggle' }
 
 /**
  * 이 키가 창 단축키인가. 아니면 null.
@@ -48,6 +57,14 @@ export function shortcutOf(event: KeyboardEvent): Shortcut | null {
 
   if (key === 'p' && !event.shiftKey) return { kind: 'files' }
   if (key === 'f' && event.shiftKey) return { kind: 'search' }
+
+  // ⌘F — 터미널 안에서 찾기. **CLI 에게서 뺏는 것이 아니다**: xterm 은 mac 의 ⌘ 조합 중
+  // ⌘A(전체 선택)만 처리하고 나머지는 pty 로 보내지 않는다 (evaluateKeyboardEvent).
+  // 즉 지금까지 ⌘F 는 아무 일도 안 하던 키다.
+  if (key === 'f' && !event.shiftKey) return { kind: 'terminal-find' }
+
+  // ⌘B — 사이드바 접기. 좁은 화면에서 터미널을 넓게 쓰는 유일한 방법이다.
+  if (key === 'b' && !event.shiftKey) return { kind: 'sidebar-toggle' }
 
   // ⌘→ · ⌘← — 프로젝트를 오간다
   if (key === 'arrowright') return { kind: 'project-next' }

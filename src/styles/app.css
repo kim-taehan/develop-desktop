@@ -2174,3 +2174,154 @@ body {
   color: var(--muted);
   cursor: pointer;
 }
+
+/* ── 흰 화면 대신 나오는 에러 페이지 ─────────────────────
+   화면을 통째로 덮는다. 뒤에 반쯤 그려진 잔해가 비치면 뭐가 살아 있는 건지
+   헷갈려 재로드 대신 앱을 껐다 켜게 된다. */
+
+.crash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px;
+  background: var(--bg);
+  color: var(--text);
+  text-align: center;
+}
+
+.crash__title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.crash__message {
+  margin: 0;
+  max-width: 560px;
+  font-size: 13px;
+  color: var(--accent);
+  word-break: break-word;
+}
+
+.crash__hint {
+  margin: 0;
+  max-width: 560px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.crash__details {
+  max-width: 560px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.crash__summary {
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.crash__stack {
+  max-height: 220px;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: left;
+}
+
+/* 이 화면에서 할 수 있는 일은 이것 하나뿐이다 */
+.crash__reload {
+  margin-top: 6px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--bg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.crash__reload:hover {
+  filter: brightness(1.08);
+}
+
+/* ── 터미널 안에서 찾기 (⌘F) ─────────────────────────────
+   터미널 위에 얹는다. 자리를 나눠 가지면 찾을 때마다 CLI 화면이 리플로우된다. */
+
+.terminal-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.tfind {
+  position: absolute;
+  top: 8px;
+  right: 20px; /* xterm 스크롤바를 피한다 */
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.tfind__input {
+  width: 200px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.tfind__input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* 못 찾았다는 것을 색으로만 말한다 — 글자를 띄우면 칸이 흔들린다 */
+.tfind__input--missing {
+  border-color: #f87171;
+  color: #fca5a5;
+}
+
+.tfind__step,
+.tfind__close {
+  padding: 3px 7px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tfind__step:hover,
+.tfind__close:hover {
+  background: var(--hover);
+  color: var(--text);
+}

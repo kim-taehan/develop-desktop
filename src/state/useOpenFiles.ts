@@ -31,6 +31,11 @@ export interface OpenFile {
   rows?: DiffRow[]
   /** 탭에 보일 이름. 없으면 경로의 마지막 조각을 쓴다. */
   label?: string
+  /**
+   * 열자마자 보여줄 줄 (1-indexed). 검색 결과에서 왔을 때만 실린다 —
+   * 찾은 줄을 보여주는 대신 파일 맨 위를 보여주면 다시 찾아 내려가야 한다.
+   */
+  revealLine?: number
   /** 못 읽은 이유. 있으면 내용 대신 이걸 보여준다. */
   error?: string
 }
@@ -51,7 +56,8 @@ export type ActiveTab = 'terminal' | string
 export interface OpenFilesApi {
   files: OpenFile[]
   active: ActiveTab
-  open: (path: string) => void
+  /** 뷰어 탭으로 연다. `revealLine` 을 주면 그 줄이 보이게 스크롤한다 (검색 결과). */
+  open: (path: string, revealLine?: number) => void
   /** 한 파일의 변경 내용을 탭으로 연다 */
   openDiff: (path: string, untracked: boolean) => void
   close: (path: string) => void
@@ -93,16 +99,23 @@ export function useOpenFiles(projectId: string): OpenFilesApi {
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
 
   const open = useCallback(
-    (path: string) => {
+    (path: string, revealLine?: number) => {
       setActive(path)
-      // 이미 열려 있으면 다시 읽지 않는다 — 탭을 오가는 것이 흔하다
-      setFiles((current) =>
-        current.some((file) => file.path === path) ? current : [...current, { path, text: '' }],
-      )
+      // 이미 열려 있으면 탭을 새로 세우지 않는다 — 탭을 오가는 것이 흔하다.
+      // 갈 줄만 갈아끼운다 — 안 그러면 같은 파일의 다음 검색 결과가 아무 데도 안 간다.
+      setFiles((current) => {
+        const known = current.find((file) => file.path === path)
+        if (known === undefined) return [...current, { path, text: '', revealLine }]
+        if (known.revealLine === revealLine) return current
+        return current.map((file) => (file.path === path ? { ...file, revealLine } : file))
+      })
 
       void window.dev.readFile(projectId, path).then((result) => {
         setFiles((current) =>
-          current.map((file) => (file.path === path ? toFile(path, result) : file)),
+          current.map((file) =>
+            // 내용이 오면 탭 객체를 통째로 갈아끼운다 — 갈 줄은 옮겨 심어야 살아남는다
+            file.path === path ? { ...toFile(path, result), revealLine: file.revealLine } : file,
+          ),
         )
       })
     },

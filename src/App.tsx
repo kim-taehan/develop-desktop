@@ -123,6 +123,13 @@ export function App(): React.ReactElement {
         return
       }
 
+      // 사이드바는 프로젝트마다가 아니라 앱 전체가 하나를 공유한다 — 그래서 여기서 받는다
+      if (shortcut.kind === 'sidebar-toggle') {
+        event.preventDefault()
+        sidebar.toggle()
+        return
+      }
+
       const current = open.findIndex((project) => project.id === state.activeId)
       const target =
         shortcut.kind === 'project-at'
@@ -140,7 +147,7 @@ export function App(): React.ReactElement {
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [open, state.activeId])
+  }, [open, state.activeId, sidebar])
 
   // 창 어디에 떨어뜨리거나 붙여넣어도 보고 있는 프로젝트의 프롬프트로 간다.
   // 대화상자가 떠 있으면 받지 않는다 — 가려진 터미널로 보낼 일이 아니다.

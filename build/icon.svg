@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Develop Desktop 앱 아이콘 — 시안 A「프롬프트」.
+       요소는 꺾쇠와 커서 둘뿐이다. 16px 까지 줄여도 형태가 남는 것이 이 안을 고른 이유다.
+       마크는 824 격자에 넣고 둘레 100 을 비운다 — macOS 가 아이콘 바깥 여백을 요구한다. -->
+  <defs>
+    <linearGradient id="slate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#232833"/>
+      <stop offset="1" stop-color="#0f1218"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(100 100)">
+    <rect width="824" height="824" rx="184" fill="url(#slate)"/>
+    <!-- 꺾쇠+커서를 한 덩어리로 보고 그 덩어리의 중심을 판에 맞춘다.
+         각자 가운데 놓으면 오른쪽으로 쏠려 보인다 (커서가 꺾쇠보다 넓다). -->
+    <g transform="translate(-52 0)">
+      <path d="M283 287 L422 412 L283 538" fill="none" stroke="#6aa5ff" stroke-width="55"
+            stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="470" y="503" width="180" height="42" rx="21" fill="#e6e8ec"/>
+    </g>
+  </g>
+</svg>

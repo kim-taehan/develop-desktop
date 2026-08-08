@@ -1,3 +1,5 @@
+<img src="build/icon.png" width="96" alt="Develop Desktop 아이콘" />
+
 # Develop Desktop
 
 **여러 프로젝트에서 Claude Code 를 동시에 돌리는 데스크톱 클라이언트.**
@@ -130,6 +132,18 @@ src/               렌더러 (React 19)
   state/           훅과 순수 로직
   styles/app.css   테마 팔레트 포함 — 색은 여기서만 정한다
 shared/            양쪽이 함께 쓰는 타입 (IPC·git·프로젝트)
+build/             앱 아이콘 (svg 원본 · icns · png)
+```
+
+### 아이콘
+
+`build/icon.svg` 가 원본입니다. 꺾쇠와 커서 둘뿐이라 16px 까지 줄여도 형태가 남습니다.
+마크는 824 격자에 넣고 둘레 100 을 비웠습니다 — macOS 가 아이콘 바깥 여백을 요구합니다.
+다시 뽑을 때:
+
+```bash
+qlmanage -t -s 1024 -o build build/icon.svg     # svg → png
+# sips 로 크기별 png 를 만들고 iconutil -c icns 로 묶는다
 ```
 
 설계 판단은 각 파일 맨 위 주석에 그 자리에서 적어 두었습니다 — 왜 그렇게 했는지가

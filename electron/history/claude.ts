@@ -1,6 +1,6 @@
 import { open, readdir, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import type { HistoryEntry } from '../../shared/ipc/types'
 
 // claude 의 대화 기록을 읽는다.
@@ -149,7 +149,8 @@ function titleOf(message: unknown): string | null {
   return cleaned.length > TITLE_MAX ? `${cleaned.slice(0, TITLE_MAX)}…` : cleaned
 }
 
+// 여기 오는 것은 join() 이 만든 **OS 경로**다 — 윈도우에서는 구분자가 `\` 라
+// '/' 로 자르면 전체 경로가 그대로 남고 sessionId 가 경로가 되어 --resume 이 죽는다.
 function basenameWithoutExtension(path: string): string {
-  const name = path.split('/').pop() ?? path
-  return name.replace(/\.jsonl$/, '')
+  return basename(path, '.jsonl')
 }

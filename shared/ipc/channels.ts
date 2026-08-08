@@ -12,6 +12,15 @@ export const IPC = {
   renameProject: 'project:rename',
   setDefaultCli: 'project:default-cli',
   setNotifyEnabled: 'settings:notify',
+  /** 새 버전을 스스로 확인할지 */
+  setUpdateCheckEnabled: 'settings:update-check',
+  updateStatus: 'update:status',
+  /** 지금 확인 (설정의 버튼). 결과는 updateEvent 로만 온다. */
+  checkUpdate: 'update:check',
+  /** 이 기계에 맞는 설치 파일을 기본 브라우저로 연다 */
+  openUpdate: 'update:open',
+  /** 메인 → 렌더러: 업데이트 확인 결과가 바뀌었다 */
+  updateEvent: 'update:changed',
   /** 메인 → 렌더러: 메뉴에서 환경설정을 골랐다 */
   openSettings: 'settings:open',
   /** 메인 → 렌더러: 메뉴에서 "여러 프로젝트에 보내기" 를 골랐다 */

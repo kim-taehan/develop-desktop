@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- 윈도우용 아이콘 — 시안 A「프롬프트」의 여백 없는 판.
+       macOS 판(icon.svg)은 규격상 둘레 100 을 비우지만, 윈도우는 그 여백이 없어야
+       작업표시줄에서 이웃 아이콘보다 작아 보이지 않는다. 모서리 반경도 판 크기에 맞춰
+       키웠다 (184 → 229). 마크 자체는 같은 것을 판 가득 채우도록 키운 것뿐이다.
+       icon.svg 를 고치면 여기도 같이 고쳐야 한다. -->
+  <defs>
+    <linearGradient id="slate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#232833"/>
+      <stop offset="1" stop-color="#0f1218"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1024" height="1024" rx="229" fill="url(#slate)"/>
+  <g transform="translate(-65 0) scale(1.2427) translate(-0.5 -0.5)">
+    <path d="M283 287 L422 412 L283 538" fill="none" stroke="#6aa5ff" stroke-width="55"
+          stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="470" y="503" width="180" height="42" rx="21" fill="#e6e8ec"/>
+  </g>
+</svg>

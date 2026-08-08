@@ -26,14 +26,15 @@ export class CliTerminal {
     args: string[],
     handlers: Handlers,
   ) {
-    const executable = locateCli(kind)
-    if (!executable) {
+    const launch = locateCli(kind)
+    if (!launch) {
       throw new Error(
         `${CLI_LABEL[kind]} 실행 파일을 찾을 수 없습니다. DEVDESK_${kind.toUpperCase()}_PATH 로 지정해 주세요.`,
       )
     }
 
-    this.#pty = spawn(executable, args, {
+    // prefix 는 윈도우에서 cmd.exe 를 앞에 세울 때만 붙는다 (locateCli 참고)
+    this.#pty = spawn(launch.file, [...launch.prefix, ...args], {
       cwd,
       cols,
       rows,

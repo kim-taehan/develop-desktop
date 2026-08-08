@@ -1,0 +1,36 @@
+# dev 와 PR 에서 타입과 테스트를 본다.
+#
+# 릴리스 워크플로가 같은 것을 다시 보지만, main 에 올라간 뒤에 아는 것과 올라가기
+# 전에 아는 것은 다르다. 버전이 붙은 산출물은 되돌릴 수 없다.
+
+name: ci
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [main, dev]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # ubuntu 에는 node-pty prebuild 가 없어 node-gyp 로 컴파일한다 (20초쯤).
+      # 낭비 같지만 binding.gyp 가 깨졌는지 여기서 걸린다.
+      - run: npm ci
+
+      - run: npm run typecheck
+      - run: npm test
+      # 렌더러까지 실제로 묶어 본다 — CSP 를 깎는 플러그인이 여기서만 돈다
+      - run: npm run build:renderer

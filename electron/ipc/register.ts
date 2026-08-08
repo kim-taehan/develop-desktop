@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BrowserWindow, dialog, ipcMain, Notification } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Notification, shell } from 'electron'
 import { IPC } from '../../shared/ipc/channels'
 import { toCliKind, type CliKind } from '../../shared/cli'
 import { EMPTY_GIT_STATE, type GitState } from '../../shared/git/state'
@@ -24,6 +24,8 @@ import {
 } from '../files/projectFs'
 import { trashEntry } from '../files/trash'
 import { openExternal, revealEntry } from '../files/external'
+import { releasesPageUrl } from '../../shared/update/release'
+import { UpdateWatch } from '../update/watch'
 import { listFiles, searchText } from '../files/search'
 import { ProjectWatcher } from '../files/watcher'
 import { readDiff } from '../git/diff'
@@ -33,8 +35,19 @@ import type { ProjectRegistry } from '../projects/registry'
 import { ActivityWatch } from '../pty/activity'
 import { CliTerminal } from '../pty/terminal'
 
+/** registerIpc 가 밖으로 내주는 것 */
+export interface IpcHandle {
+  /** 종료 시 호출한다 */
+  dispose: () => void
+  /**
+   * 지금 한 번 확인한다. 앱 메뉴의 「업데이트 확인…」이 부른다 —
+   * 렌더러를 거치면 창이 닫혀 있을 때 갈 곳이 없다.
+   */
+  checkUpdate: () => void
+}
+
 /**
- * IPC 핸들러를 등록하고, 종료 시 호출할 정리 함수를 돌려준다.
+ * IPC 핸들러를 등록하고, 밖에서 쓸 손잡이를 돌려준다.
  *
  * 프로젝트별 터미널은 메인이 쥔다. 탭을 바꿔도 다른 탭의 CLI 는 계속 돌아야
  * 하므로, 화면에 안 보인다고 터미널을 내리지 않는다.
@@ -42,7 +55,7 @@ import { CliTerminal } from '../pty/terminal'
 export function registerIpc(
   getWindow: () => BrowserWindow | null,
   registry: ProjectRegistry,
-): () => void {
+): IpcHandle {
   const terminals = new Map<string, CliTerminal>()
   const watchers = new Map<string, ProjectWatcher>()
   const activity = new Map<string, ActivityWatch>()
@@ -123,6 +136,38 @@ export function registerIpc(
     })
     notification.show()
   }
+
+  /**
+   * 새 버전 지켜보기. 알리기까지만 하고 **스스로 갈아 끼우지 않는다** —
+   * 서명이 없는 앱을 우리가 임의로 바꿔치기하면 무엇이 도는지 아무도 모르게 된다.
+   */
+  const updates = new UpdateWatch(
+    app.getVersion(),
+    (status) => send(IPC.updateEvent, status),
+    (found) => {
+      if (!Notification.isSupported()) return
+      const notification = new Notification({
+        title: `새 버전 ${found.version}`,
+        body: `눌러서 내려받기 — 지금은 ${app.getVersion()} 입니다`,
+        silent: true,
+      })
+      notification.on('click', () => void shell.openExternal(found.assetUrl ?? found.notesUrl))
+      notification.show()
+    },
+  )
+  updates.start(registry.state().updateCheckEnabled)
+
+  ipcMain.handle(IPC.updateStatus, () => updates.status())
+  ipcMain.on(IPC.checkUpdate, () => void updates.checkNow())
+  ipcMain.on(IPC.openUpdate, () => {
+    const found = updates.status().found
+    void shell.openExternal(found?.assetUrl ?? releasesPageUrl())
+  })
+  ipcMain.on(IPC.setUpdateCheckEnabled, (_event, enabled: unknown) => {
+    registry.setUpdateCheckEnabled(enabled === true)
+    updates.setEnabled(enabled === true)
+    pushState()
+  })
 
   ipcMain.handle(IPC.getState, () => registry.state())
 
@@ -446,12 +491,16 @@ export function registerIpc(
     }
   })
 
-  return () => {
-    for (const watch of activity.values()) watch.dispose()
-    activity.clear()
-    for (const terminal of terminals.values()) terminal.dispose()
-    terminals.clear()
-    for (const watcher of watchers.values()) watcher.dispose()
-    watchers.clear()
+  return {
+    checkUpdate: () => void updates.checkNow(),
+    dispose: () => {
+      updates.dispose()
+      for (const watch of activity.values()) watch.dispose()
+      activity.clear()
+      for (const terminal of terminals.values()) terminal.dispose()
+      terminals.clear()
+      for (const watcher of watchers.values()) watcher.dispose()
+      watchers.clear()
+    },
   }
 }

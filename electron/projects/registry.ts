@@ -20,6 +20,7 @@ export class ProjectRegistry {
   #activeId: string | null
   #defaultCli: CliKind
   #notifyEnabled: boolean
+  #updateCheckEnabled: boolean
   /** 저장은 한 줄로 세운다 — 두 쓰기가 겹치면 파일이 깨진다. */
   #writing: Promise<void> = Promise.resolve()
 
@@ -32,6 +33,7 @@ export class ProjectRegistry {
     this.#activeId = state.activeId
     this.#defaultCli = state.defaultCli
     this.#notifyEnabled = state.notifyEnabled
+    this.#updateCheckEnabled = state.updateCheckEnabled
   }
 
   static async load(filePath: string): Promise<ProjectRegistry> {
@@ -56,6 +58,7 @@ export class ProjectRegistry {
       activeId,
       defaultCli: state.defaultCli,
       notifyEnabled: state.notifyEnabled,
+      updateCheckEnabled: state.updateCheckEnabled,
     })
   }
 
@@ -66,6 +69,7 @@ export class ProjectRegistry {
       activeId: this.#activeId,
       defaultCli: this.#defaultCli,
       notifyEnabled: this.#notifyEnabled,
+      updateCheckEnabled: this.#updateCheckEnabled,
     }
   }
 
@@ -153,6 +157,11 @@ export class ProjectRegistry {
 
   setNotifyEnabled(enabled: boolean): void {
     this.#notifyEnabled = enabled
+    this.#persist()
+  }
+
+  setUpdateCheckEnabled(enabled: boolean): void {
+    this.#updateCheckEnabled = enabled
     this.#persist()
   }
 

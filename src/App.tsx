@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DEFAULT_CLI, type CliKind } from '../shared/cli'
+import type { UpdateStatus } from '../shared/ipc/types'
 import type { DesktopState, ProjectRecord } from '../shared/projects/record'
 import { BroadcastDialog } from './components/BroadcastDialog'
 import { Launcher } from './components/Launcher'
@@ -27,12 +28,22 @@ async function pathOfPasted(file: File): Promise<string | null> {
   return window.dev.saveImage(bytes, imageExtOf(file.type))
 }
 
+/** 메인이 알려주기 전의 자리. 아직 아무것도 모른다는 뜻이다. */
+const NO_UPDATE: UpdateStatus = {
+  current: '',
+  checking: false,
+  checkedAt: 0,
+  found: null,
+  failure: null,
+}
+
 const EMPTY: DesktopState = {
   projects: [],
   openIds: [],
   activeId: null,
   defaultCli: DEFAULT_CLI,
   notifyEnabled: true,
+  updateCheckEnabled: true,
 }
 
 export function App(): React.ReactElement {
@@ -48,11 +59,28 @@ export function App(): React.ReactElement {
   const sidebar = useSidebarWidth()
   const theme = useTheme()
   const toasts = useToasts()
+  // 업데이트 확인의 주인은 메인이다 — 여기서는 받은 것을 그린다
+  const [update, setUpdate] = useState<UpdateStatus>(NO_UPDATE)
 
   useEffect(() => {
     void window.dev.getState().then(setState)
     return window.dev.onState(setState)
   }, [])
+
+  useEffect(() => {
+    void window.dev.getUpdateStatus().then(setUpdate)
+    return window.dev.onUpdateStatus(setUpdate)
+  }, [])
+
+  // 새 버전을 한 번만 가리킨다. 지속되는 자리는 설정이고, 이 토스트는 그리로 보내는
+  // 이정표일 뿐이다 — 재렌더마다 다시 뜨지 않게 알린 버전을 붙들어 둔다.
+  const toastedRef = useRef<string | null>(null)
+  useEffect(() => {
+    const version = update.found?.version
+    if (version === undefined || toastedRef.current === version) return
+    toastedRef.current = version
+    toasts.show(`새 버전 ${version} 이 나왔습니다 — 설정(⌘,)에서 내려받을 수 있습니다`)
+  }, [update.found, toasts])
 
   // 설정과 브로드캐스트는 앱 메뉴에서도 열린다 — 문이 둘이어도 여기 한 곳에서 켠다
   useEffect(() => window.dev.onOpenSettings(() => setSettings(true)), [])
@@ -213,9 +241,14 @@ export function App(): React.ReactElement {
           notifyEnabled={state.notifyEnabled}
           defaultCli={state.defaultCli}
           theme={theme.choice}
+          update={update}
+          updateCheckEnabled={state.updateCheckEnabled}
           onNotifyChange={(enabled) => window.dev.setNotifyEnabled(enabled)}
           onDefaultCliChange={(cli) => window.dev.setDefaultCli(cli)}
           onThemeChange={theme.setChoice}
+          onUpdateCheckChange={(enabled) => window.dev.setUpdateCheckEnabled(enabled)}
+          onCheckUpdate={() => window.dev.checkUpdate()}
+          onDownloadUpdate={() => window.dev.openUpdateDownload()}
           onClose={() => setSettings(false)}
         />
       )}

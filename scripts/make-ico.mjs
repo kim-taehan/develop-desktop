@@ -1,8 +1,11 @@
 // build/icon-win.svg → build/icon.ico
 //
 // ImageMagick 없이 만든다 — 아이콘 하나 때문에 개발자마다 brew 설치를 시킬 이유가 없다.
-// macOS 기본 도구(qlmanage·sips)로 크기별 PNG 를 뽑고, ICO 컨테이너만 여기서 조립한다.
+// render-svg.mjs 로 1024 를 뽑고 sips 로 줄인 뒤, ICO 컨테이너만 여기서 조립한다.
 // Vista 이후의 ICO 는 각 항목에 PNG 를 그대로 담을 수 있어 BMP 인코더가 필요 없다.
+//
+// **qlmanage 로 렌더하지 않는다** — 투명을 불투명 흰색으로 채워 버린다 (render-svg.mjs 참고).
+// 윈도우 아이콘은 둘레 여백이 없지만 모서리는 둥글어서, 네 귀퉁이가 흰 삼각형으로 남는다.
 //
 // **윈도우 아이콘은 macOS 판과 다른 원본을 쓴다** (build/icon-win.svg). macOS 는 규격상
 // 둘레를 비워야 하는데 윈도우는 그 여백이 없어야 작업표시줄에서 이웃보다 작아 보이지 않는다.
@@ -22,8 +25,10 @@ const target = 'build/icon.ico'
 
 const work = mkdtempSync(join(tmpdir(), 'make-ico-'))
 try {
-  execFileSync('qlmanage', ['-t', '-s', '1024', '-o', work, source], { stdio: 'ignore' })
-  const master = join(work, 'icon-win.svg.png')
+  const master = join(work, 'master.png')
+  execFileSync('npx', ['electron', 'scripts/render-svg.mjs', source, master, '1024'], {
+    stdio: 'inherit',
+  })
 
   const images = SIZES.map((size) => {
     const path = join(work, `${size}.png`)

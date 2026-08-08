@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    // Node16 모듈 모드여야 동적 import() 가 require() 로 낮춰지지 않는다.
+    "module": "Node16",
+    "moduleResolution": "Node16",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "outDir": "dist-electron",
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": ["electron", "shared"],
+  // 테스트는 vitest 가 직접 돌린다 — dist-electron 에 실려 나갈 이유가 없다
+  "exclude": ["**/*.test.ts"]
+}

@@ -1,0 +1,145 @@
+import type { CliKind } from '../cli'
+import type { GitState } from '../git/state'
+import type { DesktopState } from '../projects/record'
+
+/** 파일 트리의 한 항목. `path` 는 프로젝트 루트 기준 상대경로다. */
+export interface FileEntry {
+  name: string
+  path: string
+  isDirectory: boolean
+}
+
+export type ReadFileResult =
+  | { ok: true; text: string; mtimeMs: number }
+  | { ok: false; reason: 'not_allowed' | 'unreadable' | 'too_large' | 'binary' }
+
+export type WriteFileResult =
+  | { ok: true; mtimeMs: number }
+  | { ok: false; reason: 'not_allowed' | 'unwritable' | 'stale' }
+
+export interface SearchMatch {
+  /** 루트 기준 상대경로 */
+  file: string
+  line: number
+  /** 그 줄 내용 (앞뒤를 자른 것) */
+  preview: string
+}
+
+/** 상한에 걸려 잘렸는지 함께 준다 — 없는 줄 알면 다시 찾지 않는다 */
+export interface SearchResult {
+  matches: SearchMatch[]
+  truncated: boolean
+}
+
+/** claude 대화 하나. 우리가 만든 형식이 아니라 읽기만 한다. */
+export interface HistoryEntry {
+  sessionId: string
+  /** 첫 사용자 메시지에서 뽑은 한 줄 */
+  title: string
+  /** epoch ms */
+  updatedAt: number
+}
+
+/** 만들기·이름 변경·휴지통 결과 */
+export type CreateResult =
+  | { ok: true }
+  | { ok: false; reason: 'not_allowed' | 'exists' | 'failed' }
+
+export type DiffResult = { ok: true; patch: string } | { ok: false; reason: string }
+
+export interface FileListResult {
+  files: string[]
+  truncated: boolean
+}
+
+/**
+ * preload 가 렌더러에 노출하는 브리지.
+ *
+ * 프로젝트 상태를 바꾸는 것들은 결과를 onState 로만 알린다 — 두 길로 오면
+ * 어느 쪽이 최신인지 다투게 된다. 다만 열기는 실패할 수 있어(상한·없는 폴더)
+ * 그 사유만 돌려준다.
+ */
+export interface DevBridge {
+  getState(): Promise<DesktopState>
+  onState(listener: (state: DesktopState) => void): () => void
+  /** 폴더 선택 대화상자를 띄워 그 CLI 로 연다. 못 열면 사유를, 열었으면 null. */
+  pickProject(cli: CliKind): Promise<string | null>
+  /** 최근 목록에서 고른 폴더를 연다 */
+  openProject(path: string, cli: CliKind): Promise<string | null>
+  activateProject(projectId: string): void
+  closeProject(projectId: string): void
+  toggleFavorite(projectId: string): void
+  renameProject(projectId: string, name: string): void
+  /** 앞으로 열 프로젝트의 기본값 */
+  setDefaultCli(cli: CliKind): void
+  setNotifyEnabled(enabled: boolean): void
+  /** 메뉴에서 환경설정을 골랐다 */
+  onOpenSettings(listener: () => void): () => void
+  /** 메뉴에서 "여러 프로젝트에 보내기" 를 골랐다 */
+  onOpenBroadcast(listener: () => void): () => void
+
+  /**
+   * 그 프로젝트 폴더에서 뭔가 바뀌었다.
+   *
+   * 무엇이 바뀌었는지는 오지 않는다 — 받은 쪽이 필요한 만큼 다시 읽는다.
+   */
+  onFilesChanged(listener: (projectId: string) => void): () => void
+
+  /** 루트 기준 상대경로. 루트 자신은 빈 문자열이다. */
+  readDir(projectId: string, path: string): Promise<FileEntry[]>
+  readFile(projectId: string, path: string): Promise<ReadFileResult>
+  writeFile(
+    projectId: string,
+    path: string,
+    text: string,
+    expectedMtimeMs: number,
+  ): Promise<WriteFileResult>
+  /** 파일이나 폴더를 새로 만든다 */
+  createEntry(projectId: string, path: string, isDirectory: boolean): Promise<CreateResult>
+  renameEntry(projectId: string, fromPath: string, toPath: string): Promise<CreateResult>
+  /** 휴지통으로 보낸다. 지우지 않는다. */
+  trashEntry(projectId: string, path: string): Promise<CreateResult>
+  /** 뷰어가 못 여는 파일을 OS 기본 앱으로 넘긴다. 열지 못하면 false. */
+  openExternal(projectId: string, path: string): Promise<boolean>
+  /** 파일 관리자에서 그 파일을 골라 보여준다 */
+  revealEntry(projectId: string, path: string): Promise<boolean>
+  listFiles(projectId: string): Promise<FileListResult>
+  searchText(projectId: string, query: string): Promise<SearchResult>
+
+  /** claude 로 연 프로젝트의 대화 목록. 다른 CLI 면 빈 목록이다. */
+  historyList(projectId: string): Promise<HistoryEntry[]>
+
+  /**
+   * 끌어다 놓거나 붙여넣은 파일의 실제 경로. 디스크에 없으면(스크린샷 등) 빈 문자열.
+   *
+   * Electron 32 부터 `File.path` 가 없어져 preload 의 webUtils 로만 알 수 있다.
+   */
+  pathForFile(file: File): string
+  /** 클립보드 이미지를 임시 파일로 내리고 그 경로를 준다. 못 쓰면 null. */
+  saveImage(bytes: Uint8Array, ext: string): Promise<string | null>
+
+  gitState(projectId: string): Promise<GitState>
+  /** 파일 하나의 변경 내용 (통일 diff). 추적 안 되는 파일은 전부 추가된 줄로 온다. */
+  gitDiff(projectId: string, path: string, untracked: boolean): Promise<DiffResult>
+
+  /**
+   * 그 프로젝트에서 고른 CLI 를 띄운다. 이미 떠 있으면 새로 시작한다.
+   * 못 띄운 사유를 돌려준다(실행 파일 없음 등). null 이면 떴다는 뜻이다.
+   */
+  startTerminal(
+    projectId: string,
+    cols: number,
+    rows: number,
+    /** 이어서 열 claude 세션 id. 주면 그 대화로 시작한다. */
+    resumeId?: string,
+  ): Promise<string | null>
+  sendInput(projectId: string, data: string): void
+  resize(projectId: string, cols: number, rows: number): void
+  onData(listener: (projectId: string, chunk: string) => void): () => void
+  onExit(listener: (projectId: string, code: number) => void): () => void
+  /**
+   * 그 터미널이 일하는 중인지. 출력이 흐르는지로만 보는 **근사치**다 —
+   * 출력 없이 오래 생각하는 구간은 대기로 온다.
+   */
+  onActivity(listener: (projectId: string, busy: boolean) => void): () => void
+}

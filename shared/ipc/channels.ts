@@ -1,0 +1,47 @@
+export const IPC = {
+  getState: 'state:get',
+  /** 메인 → 렌더러: 목록·탭·즐겨찾기가 바뀌면 전체를 다시 보낸다 */
+  stateEvent: 'state:changed',
+  /** 폴더 선택 대화상자를 띄운다 */
+  pickProject: 'project:pick',
+  /** 경로를 알고 있을 때 (최근 목록에서 고름) */
+  openProject: 'project:open',
+  activateProject: 'project:activate',
+  closeProject: 'project:close',
+  toggleFavorite: 'project:favorite',
+  renameProject: 'project:rename',
+  setDefaultCli: 'project:default-cli',
+  setNotifyEnabled: 'settings:notify',
+  /** 메인 → 렌더러: 메뉴에서 환경설정을 골랐다 */
+  openSettings: 'settings:open',
+  /** 메인 → 렌더러: 메뉴에서 "여러 프로젝트에 보내기" 를 골랐다 */
+  openBroadcast: 'broadcast:open',
+  /** 메인 → 렌더러: 그 프로젝트 폴더에서 뭔가 바뀌었다 */
+  filesEvent: 'files:changed',
+  readDir: 'files:read-dir',
+  readFile: 'files:read',
+  writeFile: 'files:write',
+  createEntry: 'files:create',
+  renameEntry: 'files:rename',
+  trashEntry: 'files:trash',
+  /** 뷰어가 못 여는 파일(PDF·이미지·미디어)을 OS 기본 앱으로 넘긴다 */
+  openExternal: 'files:open-external',
+  /** 파일 관리자에서 그 파일을 골라 보여준다 */
+  revealEntry: 'files:reveal',
+  listFiles: 'files:list',
+  searchText: 'files:search',
+  /** 클립보드에만 있는 이미지를 임시 파일로 내린다 — 경로가 있어야 CLI 가 읽는다 */
+  saveImage: 'files:save-image',
+  gitState: 'git:state',
+  gitDiff: 'git:diff',
+  historyList: 'history:list',
+  termStart: 'term:start',
+  /** 렌더러 → 메인 (fire-and-forget: 키 입력은 잦다) */
+  termInput: 'term:input',
+  termResize: 'term:resize',
+  /** 메인 → 렌더러. 터미널이 여럿이므로 어느 것인지 함께 보낸다. */
+  termData: 'term:data',
+  termExit: 'term:exit',
+  /** 그 터미널이 일하는 중인지 바뀌었다 */
+  termActivity: 'term:activity',
+} as const

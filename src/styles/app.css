@@ -1,0 +1,2056 @@
+/* 테마 팔레트.
+ *
+ * 색은 **여기서만** 정한다 — 화면 쪽에 하드코딩된 색이 하나라도 남으면 그 자리만
+ * 옛 테마로 남는다. 터미널(xterm)은 CSS 를 안 쓰므로 --bg·--text 를 읽어 간다
+ * (Terminal.tsx `terminalColors`).
+ *
+ * 한 테마는 이 여덟 개를 **전부** 채운다. 일부만 덮으면 문법 색이 다크 값으로
+ * 남아 흰 배경에서 흐려진다.
+ */
+:root {
+  --bg: #16181d;
+  --panel: #1e2128;
+  --border: #2c313b;
+  --text: #e6e8ec;
+  --muted: #8b93a1;
+  --accent: #6aa5ff;
+  /* 눌리거나 손이 올라간 자리. panel 과 달라야 한다 — 같으면 사이드바 위의 선택 행이 사라진다 */
+  --hover: #262b34;
+  /* 문법 색은 여기서만 정한다 — CodeEditor 는 변수만 참조한다 */
+  --code-keyword: #ff7b72;
+  --code-string: #a5d6ff;
+  --code-number: #79c0ff;
+  --code-title: #d2a8ff;
+  color-scheme: dark;
+}
+
+/* ── 페이퍼 화이트: 순백 배경 ─────────────────────────── */
+:root[data-theme='paper'] {
+  --bg: #ffffff;
+  --panel: #f2f4f6;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --muted: #59636e;
+  --accent: #0969da;
+  --hover: #e8ebef;
+  --code-keyword: #cf222e;
+  --code-string: #0a3069;
+  --code-number: #0550ae;
+  --code-title: #8250df;
+  color-scheme: light;
+}
+
+/* ── 웜 아이보리: 따뜻한 바탕 + 틸 강조 (눈 피로 ↓) ───────── */
+:root[data-theme='ivory'] {
+  --bg: #faf8f3;
+  --panel: #f2eee4;
+  --border: #ddd6c7;
+  --text: #322f28;
+  --muted: #79736a;
+  --accent: #217f74;
+  --hover: #eae4d6;
+  --code-keyword: #a3402c;
+  --code-string: #2f5d50;
+  --code-number: #7a5a1e;
+  --code-title: #6b4fa0;
+  color-scheme: light;
+}
+
+/* ── 드라큘라: 보라 강조의 개성파 다크 ─────────────────── */
+:root[data-theme='dracula'] {
+  --bg: #282a36;
+  --panel: #21222c;
+  --border: #44475a;
+  --text: #f8f8f2;
+  --muted: #6272a4;
+  --accent: #bd93f9;
+  --hover: #343746;
+  --code-keyword: #ff79c6;
+  --code-string: #f1fa8c;
+  --code-number: #bd93f9;
+  --code-title: #50fa7b;
+  color-scheme: dark;
+}
+
+/* ── 그라파이트: 채도를 누른 중립 그레이 다크 ─────────────
+   기본 다크는 푸른 기가 돌지만 여기는 순수한 회색이다. */
+:root[data-theme='graphite'] {
+  --bg: #202225;
+  --panel: #26282c;
+  --border: #3a3d42;
+  --text: #e8eaed;
+  --muted: #9aa0a6;
+  --accent: #8fb0cc;
+  --hover: #303337;
+  --code-keyword: #e39a94;
+  --code-string: #b3cfe8;
+  --code-number: #8fb0cc;
+  --code-title: #c5b3dd;
+  color-scheme: dark;
+}
+
+/* ── 노르드: 북유럽풍 블루그레이 — 공식 Nord 팔레트 ──────── */
+:root[data-theme='nord'] {
+  --bg: #2e3440; /* nord0 */
+  --panel: #3b4252; /* nord1 */
+  --border: #4c566a; /* nord3 */
+  --text: #d8dee9; /* nord4 */
+  --muted: #7b88a1;
+  --accent: #88c0d0; /* nord8 */
+  --hover: #434c5e; /* nord2 */
+  --code-keyword: #81a1c1; /* nord9 */
+  --code-string: #a3be8c; /* nord14 */
+  --code-number: #b48ead; /* nord15 */
+  --code-title: #88c0d0; /* nord8 */
+  color-scheme: dark;
+}
+
+/* ── 슬레이트: 쿨 그레이 라이트 — 그라파이트의 밝은 짝 ────── */
+:root[data-theme='slate'] {
+  --bg: #f1f3f5;
+  --panel: #e4e8eb;
+  --border: #c6ced4;
+  --text: #2c353d;
+  --muted: #576470;
+  --accent: #456b93;
+  --hover: #dbe0e5;
+  --code-keyword: #a03546;
+  --code-string: #29586d;
+  --code-number: #33608c;
+  --code-title: #665a9e;
+  color-scheme: light;
+}
+
+/* ── 솔라라이즈드 다크: 청록 배경의 고전 — 공식 팔레트 ────── */
+:root[data-theme='solarized'] {
+  --bg: #002b36; /* base03 */
+  --panel: #073642; /* base02 */
+  --border: #0f4a58;
+  --text: #839496; /* base0 */
+  --muted: #586e75; /* base01 */
+  --accent: #268bd2; /* blue */
+  --hover: #0b3f4c;
+  --code-keyword: #859900; /* green */
+  --code-string: #2aa198; /* cyan */
+  --code-number: #d33682; /* magenta */
+  --code-title: #268bd2; /* blue */
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* 선 대신 면. 아래 본문이 --bg 라 이 띠가 한 단계 눌려 보이면서 층이 갈린다 */
+.tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  flex: none;
+  padding: 5px 6px 0;
+  background: var(--panel);
+}
+
+/* 폭을 나눠 갖되 1/6 까지만. 44px 는 "+" 버튼 몫이다.
+   위 모서리만 둥글다 — 아래는 본문과 이어져야 해서 각지게 둔다. */
+.tab {
+  flex: 1 1 0;
+  max-width: calc((100% - 44px) / 6);
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* 왼쪽 여백은 CLI 표가 대신한다 — 12px 를 그대로 두면 이름 자리가 좁아진다 */
+  padding: 8px;
+  border-radius: 8px 8px 0 0;
+  color: var(--muted);
+  transition: background 120ms ease;
+}
+
+.tab:not(.tab--active):hover {
+  background: var(--hover);
+}
+
+/* 본문과 같은 면이 되어 띠 위로 이어 붙는다. 위쪽 강조선은 남긴다 —
+   어느 프로젝트가 켜져 있는지 틀리면 다른 프로젝트에 명령을 보내게 된다. */
+.tab--active {
+  color: var(--text);
+  background: var(--bg);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.tab__label,
+.tab__close,
+.tab__add {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.tab__label {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* CLI 표. 색으로 구분되므로 글자를 읽지 않아도 어느 것인지 안다.
+   면·글자·테두리가 모두 같은 색에서 나와 탭이 알록달록해지지 않는다. */
+.cli-badge {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--cli-color) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cli-color) 14%, transparent);
+  color: var(--cli-color);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.cli-badge--claude {
+  --cli-color: #e08a5f;
+}
+
+.cli-badge--opencode {
+  --cli-color: #4ec9b0;
+}
+
+.cli-badge--codex {
+  --cli-color: #a78bfa;
+}
+
+/* 안 보고 있는 탭에서는 한 발 물러선다 — 활성 탭이 먼저 눈에 들어와야 한다 */
+.tab:not(.tab--active) .cli-badge {
+  opacity: 0.55;
+}
+
+/* 작업 중 표시. 숨 쉬듯 깜빡여서 멈춘 것과 구분된다 — 색만으로는 못 알아본다. */
+.tab__busy {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: tab-busy 1.4s ease-in-out infinite;
+}
+
+/* 쉬는 중에도 같은 크기로 자리를 지킨다 — 보이지만 않을 뿐이다 */
+.tab__busy--idle {
+  visibility: hidden;
+  animation: none;
+}
+
+@keyframes tab-busy {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab__busy {
+    animation: none;
+  }
+}
+
+.tab__edit {
+  flex: 1;
+  min-width: 0;
+  padding: 1px 3px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.tab__close {
+  flex: none;
+  padding: 3px 6px;
+  line-height: 1;
+  color: transparent; /* 항상 보이면 탭이 지저분해진다 */
+}
+
+.tab:hover .tab__close {
+  color: var(--muted);
+}
+
+.tab__close:hover {
+  color: #f87171;
+}
+
+.tab__add {
+  flex: none;
+  width: 44px;
+  align-self: center;
+  margin-bottom: 5px;
+  padding: 5px 0;
+  border-radius: 6px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.tab__add:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* ── 여러 프로젝트에 보내기 ─────────────────────── */
+
+.cast {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  max-height: 70vh;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.cast__title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cast__input {
+  flex: none;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.cast__input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.cast__list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.cast__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cast__row:hover {
+  background: var(--hover);
+}
+
+.cast__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 왜 꺼져 있는지 적어 둔다 — 체크만 비어 있으면 실수로 보인다 */
+.cast__busy {
+  flex: none;
+  color: var(--accent);
+  font-size: 10px;
+}
+
+.cast__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cast__send {
+  padding: 7px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cast__send:disabled {
+  border-color: var(--border);
+  background: none;
+  color: var(--muted);
+  cursor: default;
+}
+
+.cast__cancel {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cast__cancel:hover {
+  color: var(--text);
+}
+
+/* ── 설정 창 ───────────────────────────────────── */
+
+.settings {
+  align-self: flex-start;
+  width: 100%;
+  max-width: 440px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.settings__title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.settings__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings__label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+/* 왜 이 스위치가 있는지 적어 둔다 — 이름만으로는 무엇이 달라지는지 모른다 */
+.settings__hint {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.settings__close {
+  margin-top: 14px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.settings__close:hover {
+  border-color: var(--accent);
+}
+
+.body {
+  position: relative; /* 폭 조절 손잡이를 사이드바 경계에 얹는다 */
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 오른쪽 실선을 두지 않는다 — 본문보다 한 단계 눌린 면이 곧 경계다 */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+/* 머리·발치에 실선을 두지 않는다. 셋 다 같은 면 위에 있으므로
+   구분은 여백이 맡는다. */
+.sidebar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex: none;
+  padding: 4px 6px;
+}
+
+/* ── 사이드바 패널 선택기 ──────────────────────────── */
+
+.panel-select {
+  position: relative;
+  min-width: 0;
+}
+
+.panel-select__toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.panel-select__toggle:hover {
+  background: var(--hover);
+}
+
+/* 채워진 삼각형 — 트리가 쓰는 얇은 꺾쇠와 구분된다 */
+.panel-select__caret {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  opacity: 0.75;
+  transition: transform 0.12s ease;
+}
+
+.panel-select__caret--open {
+  transform: rotate(180deg);
+}
+
+.panel-select__menu {
+  position: absolute;
+  top: calc(100% - 2px);
+  left: 0;
+  z-index: 15;
+  min-width: 150px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.panel-select__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.panel-select__item:hover {
+  background: var(--hover);
+}
+
+.panel-select__item--active {
+  color: var(--accent);
+}
+
+.panel-select__count {
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* ── 채팅이력 ──────────────────────────────────── */
+
+.history {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+}
+
+.history__empty {
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.history__row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.history__row:hover {
+  background: var(--hover);
+}
+
+/* 제목은 두 줄까지. 한 줄로 자르면 어느 대화인지 알 수 없는 것이 많다. */
+.history__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.history__when {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+/* ── 소스 관리 ──────────────────────────────────── */
+
+.git {
+  padding: 2px 0 8px;
+}
+
+.git__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.git__branch {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.git__ahead,
+.git__behind {
+  flex: none;
+}
+
+.git__refresh {
+  flex: none;
+  margin-left: auto;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.git__refresh:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.git__refresh:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.git__empty,
+.git__note {
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.git__empty--error {
+  color: #fca5a5;
+}
+
+.git__list {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px;
+}
+
+.git__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.git__row:hover {
+  background: var(--hover);
+}
+
+/* 상태는 왼쪽 색 막대가 말한다 — 글자를 읽지 않아도 종류를 안다 */
+.git__mark {
+  flex: none;
+  width: 3px;
+  align-self: stretch;
+  border-radius: 2px;
+  background: var(--git-color);
+}
+
+.git__row--modified {
+  --git-color: #e3b341;
+}
+
+.git__row--added,
+.git__row--untracked {
+  --git-color: #4ec9b0;
+}
+
+.git__row--deleted {
+  --git-color: #f87171;
+}
+
+.git__row--renamed {
+  --git-color: #a78bfa;
+}
+
+.git__row--conflicted {
+  --git-color: #fb923c;
+}
+
+.git__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 바뀐 양. 칸으로 그려서 1줄짜리 변경도 한 칸은 보인다. */
+.git__bar {
+  display: flex;
+  flex: none;
+  gap: 1px;
+}
+
+.git__cell {
+  width: 4px;
+  height: 9px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--muted) 22%, transparent);
+}
+
+.git__cell--added {
+  background: #4ec9b0;
+}
+
+.git__cell--removed {
+  background: #f87171;
+}
+
+.git__counts {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  min-width: 58px;
+  justify-content: flex-end;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.git__added {
+  color: #4ec9b0;
+}
+
+.git__removed {
+  color: #f87171;
+}
+
+/* ── diff ──────────────────────────────────────── */
+
+.diff {
+  height: 100%;
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+.diff__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.diff__num {
+  width: 1%;
+  padding: 0 8px;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.diff__text {
+  padding: 0 8px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diff__marker {
+  display: inline-block;
+  width: 1.2em;
+  color: var(--muted);
+}
+
+.diff__row--add {
+  background: color-mix(in srgb, #4ec9b0 12%, transparent);
+}
+
+.diff__row--del {
+  background: color-mix(in srgb, #f87171 12%, transparent);
+}
+
+.diff__row--gap .diff__text {
+  color: var(--muted);
+}
+
+.diff__more {
+  width: 100%;
+  padding: 8px;
+  border: none;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.diff__more:hover {
+  color: var(--text);
+}
+
+.cli {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cli__label {
+  flex: none;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.cli__select {
+  min-width: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.cli__select:hover {
+  border-color: var(--accent);
+}
+
+.star {
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  padding: 2px 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  /* 늘 보인다 — 숨겨 두면 즐겨찾기가 있다는 것 자체를 모른다 */
+  color: var(--muted);
+  opacity: 0.5;
+}
+
+.star:hover {
+  opacity: 1;
+}
+
+.star--on {
+  color: #e3b341;
+  opacity: 1;
+}
+
+.sidebar__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.sidebar__foot {
+  flex: none;
+  padding: 6px 10px;
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl; /* 경로는 뒤쪽이 중요하다 */
+  text-align: left;
+}
+
+/* 안 보이는 탭도 DOM 에 남는다 — 내리면 그 탭의 claude 세션이 끊긴다 */
+.pane {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pane--off {
+  display: none;
+}
+
+/* ── 본문 탭 (claude / 열어 둔 파일) ───────────────────── */
+
+.main-tabs {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: 4px 6px 0;
+}
+
+/* 넘치면 밀어서 본다. 스크롤바는 감춘다 — 탭 줄 높이를 먹고, 트랙패드가 없으면
+   가로로 굴릴 방법도 마땅치 않다. 대신 양 끝 화살표가 늘 같은 자리에 선다. */
+.main-tabs__strip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.main-tabs__strip::-webkit-scrollbar {
+  display: none;
+}
+
+.main-tabs__arrow {
+  flex: none;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.main-tabs__arrow:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.main-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  max-width: 220px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.main-tab:hover {
+  background: var(--hover);
+}
+
+.main-tab--active {
+  color: var(--text);
+  background: var(--panel);
+}
+
+.main-tab__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 저장 안 된 편집. 색만으로는 못 알아보는 사람이 있어 점을 함께 둔다. */
+.main-tab__dirty {
+  flex: none;
+  font-size: 8px;
+  color: var(--accent);
+}
+
+.main-tab__close {
+  flex: none;
+  padding: 0 2px;
+  border: none;
+  background: none;
+  color: transparent;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.main-tab:hover .main-tab__close {
+  color: var(--muted);
+}
+
+.main-tab__close:hover {
+  color: #f87171;
+}
+
+.main__body {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 0 6px 6px;
+}
+
+.main__error {
+  flex: none;
+  margin: 4px 6px;
+  padding: 6px 10px;
+  border: 1px solid #f87171;
+  border-radius: 6px;
+  background: rgba(248, 113, 113, 0.1);
+  color: #fca5a5;
+  font-size: 12px;
+}
+
+/* ── 파일 내용 ──────────────────────────────────────── */
+
+.viewer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.viewer__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: 0 6px 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.viewer__conflict {
+  color: #fca5a5;
+}
+
+.viewer__modes {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.viewer__mode {
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.viewer__mode--on {
+  border-color: var(--border);
+  background: var(--panel);
+  color: var(--text);
+}
+
+/* 문서로 읽히게 — 편집기와 달리 제목·목록에 여백을 준다 */
+.viewer__md {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 12px 24px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.viewer__md h1,
+.viewer__md h2,
+.viewer__md h3 {
+  margin: 1.4em 0 0.6em;
+  line-height: 1.35;
+}
+
+.viewer__md h1 {
+  font-size: 1.5em;
+}
+
+.viewer__md h2 {
+  font-size: 1.28em;
+}
+
+.viewer__md h3 {
+  font-size: 1.12em;
+}
+
+.viewer__md h1,
+.viewer__md h2 {
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--border);
+}
+
+.viewer__md p,
+.viewer__md ul,
+.viewer__md ol {
+  margin: 0.7em 0;
+}
+
+.viewer__md li {
+  margin: 0.3em 0;
+}
+
+.viewer__md code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+}
+
+.viewer__md pre code,
+.viewer__md code.hljs {
+  display: block;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--panel);
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+.viewer__md table {
+  display: block;
+  margin: 0.9em 0;
+  border-collapse: collapse;
+  overflow-x: auto;
+}
+
+.viewer__md th,
+.viewer__md td {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+}
+
+.viewer__md th {
+  background: var(--panel);
+}
+
+.viewer__md blockquote {
+  margin: 0.9em 0;
+  padding: 2px 12px;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+
+.viewer__md a {
+  color: var(--accent);
+}
+
+.viewer__md img {
+  max-width: 100%;
+}
+
+/* rehype-highlight 토큰 — 최소 세트. CodeEditor 와 같은 변수를 쓴다. */
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal {
+  color: var(--code-keyword);
+}
+
+.hljs-string,
+.hljs-attr {
+  color: var(--code-string);
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.hljs-number,
+.hljs-built_in {
+  color: var(--code-number);
+}
+
+.hljs-title,
+.hljs-function {
+  color: var(--code-title);
+}
+
+.viewer__note {
+  padding: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.editor {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  font-size: 12.5px;
+}
+
+.editor .cm-editor {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+.editor .cm-gutters {
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.editor .cm-activeLine,
+.editor .cm-activeLineGutter {
+  background: rgba(139, 148, 158, 0.08);
+}
+
+.editor .cm-selectionBackground,
+.editor .cm-focused .cm-selectionBackground {
+  background: rgba(106, 165, 255, 0.25);
+}
+
+.editor .cm-cursor {
+  border-left-color: var(--text);
+}
+
+/* ── 파일 찾기 · 내용 검색 ─────────────────────────── */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  padding-top: 12vh;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 520px;
+  max-height: 60vh;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.palette--wide {
+  max-width: 720px;
+}
+
+.palette__input {
+  flex: none;
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.palette__input:focus {
+  outline: none;
+}
+
+.palette__empty,
+.palette__note {
+  flex: none;
+  padding: 8px 12px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.palette__list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+}
+
+.palette__item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.palette__item--on,
+.palette__item:hover {
+  background: var(--hover);
+}
+
+.palette__path,
+.palette__preview {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette__where {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl; /* 경로는 뒤쪽이 중요하다 */
+  text-align: left;
+}
+
+.palette__line {
+  color: var(--accent);
+}
+
+.palette__preview {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  margin-left: -4px;
+  z-index: 5;
+  cursor: col-resize;
+}
+
+.resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 1px;
+  background: transparent;
+  transition: background 120ms ease;
+}
+
+.resizer:hover::after,
+.resizer--on::after {
+  background: var(--accent);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.terminal {
+  width: 100%;
+  height: 100%;
+}
+
+/* ── 런처 (첫 화면 · "+" 로 프로젝트 더하기) ─────────────
+   2단. 왼쪽은 "여기가 무슨 화면인가", 오른쪽은 목록 전부. 가운데로 한 줄 쌓으면
+   목록이 460px 안에 갇히는데, 목록은 계속 쌓이고 화면 좌우는 통째로 빈다. */
+
+.launcher {
+  display: grid;
+  grid-template-columns: 336px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* "+" 로 들어온 런처. 이미 열린 화면을 덮는다. */
+.launcher--overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--bg);
+}
+
+.launcher__intro {
+  display: flex;
+  flex-direction: column;
+  padding: 40px 32px 28px;
+  border-right: 1px solid var(--border);
+}
+
+.launcher__mark {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 26px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.launcher__glyph {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.launcher__title {
+  margin: 0 0 18px;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+}
+
+.launcher__cli {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.launcher__default {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.launcher__default:has(input:disabled) {
+  cursor: default;
+}
+
+/* 이 화면에 주된 행동은 하나뿐이다 — 테두리만 두르면 뭐가 주된 것인지 안 보인다 */
+.launcher__open {
+  width: 100%;
+  padding: 11px 15px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--bg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.launcher__open:hover {
+  filter: brightness(1.08);
+}
+
+/* 취소가 아니라 "돌아가기" — 목록 끝이 아니라 행동 자리에 서야 어디로 가는지 보인다 */
+.launcher__back {
+  width: 100%;
+  margin-top: 8px;
+  padding: 9px 15px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.launcher__back:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.launcher__failure {
+  margin: 10px 0 0;
+  color: #fca5a5;
+  font-size: 12px;
+}
+
+.launcher__pick {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 26px 28px 20px;
+  overflow-y: auto;
+}
+
+.launcher__filter {
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.launcher__filter::placeholder {
+  color: var(--muted);
+}
+
+.launcher__none {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 묶음 이름 뒤로 선을 끌어 어디까지가 이 묶음인지 보이게 한다 */
+.launcher__group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.launcher__group::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.launcher__list + .launcher__group {
+  margin-top: 16px;
+}
+
+.launcher__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.launcher__list button {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.launcher__list button:hover {
+  background: var(--hover);
+}
+
+.launcher__name {
+  flex: none;
+  font-weight: 500;
+}
+
+.launcher__path {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 좁은 창에서는 한 줄로 접는다 — 336px 을 떼고 나면 목록이 오히려 좁아진다 */
+@media (max-width: 760px) {
+  .launcher {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .launcher__intro {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 28px 24px 22px;
+  }
+}
+
+/* 좌우 여백은 둥근 행이 사이드바 벽에 붙지 않게 하는 몫이다 */
+.tree {
+  padding: 4px 6px;
+}
+
+.tree__empty,
+.tree__loading {
+  padding: 8px 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tree__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 5px 8px 5px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tree__row:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.tree__row--dir {
+  color: var(--text);
+}
+
+.tree__caret {
+  flex: none;
+  position: relative;
+  width: 14px;
+  height: 14px;
+}
+
+/* IntelliJ 처럼 얇은 꺾쇠. 글자가 아니라 두 변으로 그려서 어떤 크기에서도
+   또렷하고, 회전만으로 펼침을 표현한다. */
+.tree__caret--dir::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-50%) rotate(-45deg);
+  transform-origin: center;
+  transition: transform 0.12s ease;
+  opacity: 0.75;
+}
+
+.tree__caret--open::before {
+  transform: translateY(-60%) rotate(45deg);
+}
+
+/* 누르면 열리는 것과 경로를 넣는 것을 한 줄에서 가른다 */
+.tree__line {
+  display: flex;
+  align-items: center;
+}
+
+.tree__line .tree__row {
+  flex: 1;
+  min-width: 0;
+}
+
+.tree__mention {
+  flex: none;
+  padding: 0 6px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  color: transparent; /* 항상 보이면 트리가 지저분해진다 */
+  cursor: pointer;
+}
+
+.tree__line:hover .tree__mention {
+  color: var(--muted);
+}
+
+.tree__mention:hover {
+  color: var(--accent);
+}
+
+.tree__input {
+  display: block;
+  width: calc(100% - 12px);
+  margin-top: 2px;
+  margin-bottom: 2px;
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.tree__input:focus {
+  outline: none;
+}
+
+/* 실패는 누르면 사라진다 — 남겨 두면 무엇 때문이었는지 잊는다 */
+.tree__failure {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 6px 8px;
+  border: 1px solid #f87171;
+  border-radius: 6px;
+  background: rgba(248, 113, 113, 0.1);
+  color: #fca5a5;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tree-menu {
+  position: fixed;
+  z-index: 40;
+  min-width: 150px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.tree-menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tree-menu__item:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+/* 잠긴 항목도 자리는 지킨다 — 감추면 누를 자리가 매번 옮겨 다닌다 */
+.tree-menu__item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tree-menu__hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tree-menu__item--danger {
+  color: #fca5a5;
+}
+
+/* 이름이 길어도 사이드바를 옆으로 밀지 않는다 — 전체 경로는 title 로 본다 */
+.tree__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* git 상태 표. 소스 관리 패널과 같은 글자를 쓴다 (state/gitBadge.ts). */
+.tree__badge {
+  flex: none;
+  width: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--git-badge, var(--muted));
+}
+
+.tree__badge--modified {
+  --git-badge: #e3b341;
+}
+
+.tree__badge--added,
+.tree__badge--untracked {
+  --git-badge: #4ec9b0;
+}
+
+.tree__badge--deleted,
+.tree__badge--conflicted {
+  --git-badge: #f87171;
+}
+
+.tree__badge--renamed {
+  --git-badge: #a78bfa;
+}
+
+/* 접힌 폴더 안의 변경. 개수가 아니라 있다는 사실만 알린다 */
+.tree__badge--under {
+  --git-badge: #e3b341;
+  font-size: 7px;
+  opacity: 0.7;
+}
+
+
+/* ── 잠깐 떴다 사라지는 알림 ─────────────────────────────
+   오른쪽 아래. 결과가 화면에 안 보이는 행동에만 쓴다 (state/useToasts.ts). */
+
+.toast-stack {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.toast {
+  max-width: 320px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.toast--error {
+  border-color: #f87171;
+  color: #fca5a5;
+}
+
+/* ── 색 견본이 붙는 선택기 (테마) ─────────────────────── */
+
+.theme-select {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+}
+
+.theme-select__toggle,
+.theme-select__item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.theme-select__toggle {
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+.theme-select__toggle:hover {
+  border-color: var(--accent);
+}
+
+.theme-select__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.theme-select__item {
+  align-items: flex-start;
+  padding: 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+}
+
+.theme-select__item:hover {
+  background: var(--hover);
+}
+
+.theme-select__item--on {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.theme-select__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.theme-select__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.theme-select__desc {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: normal;
+}
+
+.theme-select__check {
+  flex: none;
+  color: #4ec9b0;
+}
+
+.theme-select__caret {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  opacity: 0.7;
+}
+
+/* 배경·글자·강조 세 색 — 팔레트를 한눈에 알아보게 하는 최소한 */
+.swatch {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.swatch__chip {
+  width: 10px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+/* 고르는 것이 넓으면 이름 옆이 아니라 아래에 둔다 — 옆에 두면 설명이 두 줄로 접힌다 */
+.settings__row--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}

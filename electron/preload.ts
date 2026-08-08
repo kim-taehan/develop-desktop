@@ -9,6 +9,7 @@ import type {
   HistoryEntry,
   ReadFileResult,
   SearchResult,
+  UpdateStatus,
   WriteFileResult,
 } from '../shared/ipc/types'
 import type { GitState } from '../shared/git/state'
@@ -32,6 +33,17 @@ const bridge: DevBridge = {
   renameProject: (projectId, name) => ipcRenderer.send(IPC.renameProject, projectId, name),
   setDefaultCli: (cli) => ipcRenderer.send(IPC.setDefaultCli, cli),
   setNotifyEnabled: (enabled) => ipcRenderer.send(IPC.setNotifyEnabled, enabled),
+  setUpdateCheckEnabled: (enabled) => ipcRenderer.send(IPC.setUpdateCheckEnabled, enabled),
+  getUpdateStatus: () => ipcRenderer.invoke(IPC.updateStatus) as Promise<UpdateStatus>,
+  onUpdateStatus: (listener) => {
+    const handler = (_event: unknown, status: UpdateStatus): void => listener(status)
+    ipcRenderer.on(IPC.updateEvent, handler)
+    return () => {
+      ipcRenderer.off(IPC.updateEvent, handler)
+    }
+  },
+  checkUpdate: () => ipcRenderer.send(IPC.checkUpdate),
+  openUpdateDownload: () => ipcRenderer.send(IPC.openUpdate),
   onOpenSettings: (listener) => {
     const handler = (): void => listener()
     ipcRenderer.on(IPC.openSettings, handler)

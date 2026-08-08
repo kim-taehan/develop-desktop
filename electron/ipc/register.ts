@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BrowserWindow, dialog, ipcMain, Notification } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Notification, shell } from 'electron'
 import { IPC } from '../../shared/ipc/channels'
 import { toCliKind, type CliKind } from '../../shared/cli'
 import { EMPTY_GIT_STATE, type GitState } from '../../shared/git/state'
@@ -24,6 +24,8 @@ import {
 } from '../files/projectFs'
 import { trashEntry } from '../files/trash'
 import { openExternal, revealEntry } from '../files/external'
+import { releasesPageUrl } from '../../shared/update/release'
+import { UpdateWatch } from '../update/watch'
 import { listFiles, searchText } from '../files/search'
 import { ProjectWatcher } from '../files/watcher'
 import { readDiff } from '../git/diff'
@@ -123,6 +125,38 @@ export function registerIpc(
     })
     notification.show()
   }
+
+  /**
+   * 새 버전 지켜보기. 알리기까지만 하고 **스스로 갈아 끼우지 않는다** —
+   * 서명이 없는 앱을 우리가 임의로 바꿔치기하면 무엇이 도는지 아무도 모르게 된다.
+   */
+  const updates = new UpdateWatch(
+    app.getVersion(),
+    (status) => send(IPC.updateEvent, status),
+    (found) => {
+      if (!Notification.isSupported()) return
+      const notification = new Notification({
+        title: `새 버전 ${found.version}`,
+        body: `눌러서 내려받기 — 지금은 ${app.getVersion()} 입니다`,
+        silent: true,
+      })
+      notification.on('click', () => void shell.openExternal(found.assetUrl ?? found.notesUrl))
+      notification.show()
+    },
+  )
+  updates.start(registry.state().updateCheckEnabled)
+
+  ipcMain.handle(IPC.updateStatus, () => updates.status())
+  ipcMain.on(IPC.checkUpdate, () => void updates.checkNow())
+  ipcMain.on(IPC.openUpdate, () => {
+    const found = updates.status().found
+    void shell.openExternal(found?.assetUrl ?? releasesPageUrl())
+  })
+  ipcMain.on(IPC.setUpdateCheckEnabled, (_event, enabled: unknown) => {
+    registry.setUpdateCheckEnabled(enabled === true)
+    updates.setEnabled(enabled === true)
+    pushState()
+  })
 
   ipcMain.handle(IPC.getState, () => registry.state())
 
@@ -447,6 +481,7 @@ export function registerIpc(
   })
 
   return () => {
+    updates.dispose()
     for (const watch of activity.values()) watch.dispose()
     activity.clear()
     for (const terminal of terminals.values()) terminal.dispose()

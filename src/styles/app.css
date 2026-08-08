@@ -2054,3 +2054,117 @@ body {
   align-items: stretch;
   gap: 8px;
 }
+
+/* ── 설정의 업데이트 자리 ────────────────────────────────
+   알림은 놓칠 수 있다. 여기가 지속되는 자리다. */
+
+.update {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.update__line {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.update__line--new {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.update__actions {
+  display: flex;
+  gap: 6px;
+}
+
+.update__get,
+.update__check {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 이 줄에서 주된 행동은 하나다 — 나머지는 테두리만 두른다 */
+.update__get {
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.update__get:hover {
+  filter: brightness(1.08);
+}
+
+.update__check {
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--muted);
+}
+
+.update__check:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.update__check:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 미서명 앱이라 받은 뒤 한 줄이 더 필요하다 — 안 알리면 못 여는 자리에서 끝난다 */
+.update__quarantine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.update__hint {
+  flex-basis: 100%;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.update__quarantine code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--code-string);
+  white-space: nowrap;
+}
+
+.update__copy {
+  flex: none;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.update__copy:hover {
+  color: var(--text);
+}
+
+.update__auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+}

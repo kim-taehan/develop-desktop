@@ -38,6 +38,7 @@ describe('ProjectRegistry', () => {
       activeId: null,
       defaultCli: DEFAULT_CLI,
       notifyEnabled: true,
+      updateCheckEnabled: true,
     })
   })
 

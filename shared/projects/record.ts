@@ -29,6 +29,8 @@ export interface DesktopState {
   defaultCli: CliKind
   /** 안 보는 탭의 작업이 끝났을 때 OS 알림을 띄울지 */
   notifyEnabled: boolean
+  /** 새 버전이 나왔는지 스스로 확인할지 */
+  updateCheckEnabled: boolean
 }
 
 /** 최근 목록 상한. 즐겨찾기는 여기 세지 않는다. */

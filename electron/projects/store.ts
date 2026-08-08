@@ -14,6 +14,7 @@ const EMPTY: DesktopState = {
   activeId: null,
   defaultCli: DEFAULT_CLI,
   notifyEnabled: true,
+  updateCheckEnabled: true,
 }
 
 export function storePath(userDataDir: string): string {
@@ -73,6 +74,8 @@ function normalize(parsed: unknown): DesktopState {
     defaultCli: toCliKind(source['defaultCli']) ?? DEFAULT_CLI,
     // 켜 둔 채로 시작한다 — 껐다는 기록이 없으면 켠 것이다
     notifyEnabled: source['notifyEnabled'] !== false,
+    // 껐다는 기록이 없으면 켠 것으로 본다 (notifyEnabled 와 같은 규칙)
+    updateCheckEnabled: source['updateCheckEnabled'] !== false,
   }
 }
 

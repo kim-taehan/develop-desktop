@@ -40,6 +40,29 @@ export interface HistoryEntry {
   updatedAt: number
 }
 
+/** 지금 것보다 새 릴리스 하나 */
+export interface UpdateFound {
+  version: string
+  /** 이 기계에 맞는 자산의 고정 주소. 안 만드는 조합이면 null. */
+  assetUrl: string | null
+  /** 릴리스 페이지 (변경 내역) */
+  notesUrl: string
+}
+
+/** 업데이트 확인의 현재 모습. 주인은 메인이다. */
+export interface UpdateStatus {
+  /** 지금 도는 버전 */
+  current: string
+  /** 확인 중인지 — 버튼을 두 번 누르지 않게 */
+  checking: boolean
+  /** 마지막으로 확인한 시각(epoch ms). 아직 안 봤으면 0. */
+  checkedAt: number
+  /** 더 새 것. 없거나 아직 모르면 null. */
+  found: UpdateFound | null
+  /** 마지막 확인이 실패한 사유. 성공하면 null. */
+  failure: string | null
+}
+
 /** 만들기·이름 변경·휴지통 결과 */
 export type CreateResult =
   | { ok: true }
@@ -73,6 +96,17 @@ export interface DevBridge {
   /** 앞으로 열 프로젝트의 기본값 */
   setDefaultCli(cli: CliKind): void
   setNotifyEnabled(enabled: boolean): void
+  /** 새 버전을 스스로 확인할지 */
+  setUpdateCheckEnabled(enabled: boolean): void
+  getUpdateStatus(): Promise<UpdateStatus>
+  /**
+   * 메인 → 렌더러. 확인 결과는 **이 길로만** 온다 — 두 길이면 어느 쪽이 최신인지 다툰다.
+   */
+  onUpdateStatus(listener: (status: UpdateStatus) => void): () => void
+  /** 지금 확인. 결과는 onUpdateStatus 로 온다. */
+  checkUpdate(): void
+  /** 이 기계에 맞는 설치 파일을 기본 브라우저로 연다 */
+  openUpdateDownload(): void
   /** 메뉴에서 환경설정을 골랐다 */
   onOpenSettings(listener: () => void): () => void
   /** 메뉴에서 "여러 프로젝트에 보내기" 를 골랐다 */

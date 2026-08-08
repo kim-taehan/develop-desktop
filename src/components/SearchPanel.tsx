@@ -11,7 +11,8 @@ import type { SearchMatch } from '../../shared/ipc/types'
 
 export interface SearchPanelProps {
   projectId: string
-  onOpen: (path: string) => void
+  /** 찾은 줄까지 함께 넘긴다 — 화면에 `:12` 를 보여주고 1 번 줄을 열면 거짓말이 된다 */
+  onOpen: (path: string, line: number) => void
   onClose: () => void
 }
 
@@ -102,7 +103,7 @@ export function SearchPanel({
                     type="button"
                     className="palette__item"
                     onClick={() => {
-                      onOpen(match.file)
+                      onOpen(match.file, match.line)
                       onClose()
                     }}
                   >

@@ -1,10 +1,17 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, screen, shell } from 'electron'
 import { IPC } from '../shared/ipc/channels'
 import { registerIpc } from './ipc/register'
 import { buildAppMenu } from './menu'
 import { ProjectRegistry } from './projects/registry'
 import { storePath } from './projects/store'
+import {
+  loadWindowState,
+  placementFor,
+  windowStatePath,
+  WindowStateStore,
+  type WindowState,
+} from './window/bounds'
 
 // 메뉴의 "About …"·"Quit …" 가 쓰는 이름. ready 전에 정해야 그 라벨에 반영된다.
 //
@@ -17,10 +24,17 @@ const DEV_SERVER_URL = process.env.DEVDESK_DEV_SERVER_URL
 
 let mainWindow: BrowserWindow | null = null
 
+// 창을 만들기 전에 채운다 — createWindow 가 바로 쓴다
+let windowStore: WindowStateStore | null = null
+let savedWindow: WindowState = { bounds: null, maximized: false }
+
 function createWindow(): void {
+  // screen 은 ready 뒤에만 부를 수 있다. 지금 붙어 있는 화면을 그때그때 다시 읽는다 —
+  // 앱을 켜 둔 채로 모니터를 뽑았다가 창을 다시 열 수도 있다.
+  const workAreas = screen.getAllDisplays().map((display) => display.workArea)
+
   mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
+    ...placementFor(savedWindow, workAreas),
     title: 'Develop Desktop',
     backgroundColor: '#16181d',
     webPreferences: {
@@ -29,6 +43,8 @@ function createWindow(): void {
       nodeIntegration: false,
     },
   })
+
+  if (savedWindow.maximized) mainWindow.maximize()
 
   // 마크다운 미리보기의 링크를 그냥 두면 앱 창이 그 페이지로 바뀌어 돌아올 길이 없다.
   // 밖(기본 브라우저)으로 보낸다. http(s) 만 — 다른 스킴을 OS 에 넘기지 않는다.
@@ -51,6 +67,25 @@ function createWindow(): void {
   if (DEV_SERVER_URL) void mainWindow.loadURL(DEV_SERVER_URL)
   else void mainWindow.loadFile(join(__dirname, '../../dist/index.html'))
 
+  // 최대화 중에는 getBounds 가 꽉 찬 크기를 준다 — 그걸 적어 두면 최대화를 풀었을 때
+  // 돌아갈 자리가 사라진다. getNormalBounds 는 최대화 이전의 자리를 그대로 준다.
+  const remember = (): void => {
+    if (mainWindow === null || mainWindow.isDestroyed()) return
+    // 파일뿐 아니라 savedWindow 도 갱신한다 — macOS 는 창을 닫아도 앱이 살아 있어서
+    // Dock 으로 다시 열면 여기를 읽는다. 안 고치면 실행 당시의 자리로 되돌아간다.
+    savedWindow = { bounds: mainWindow.getNormalBounds(), maximized: mainWindow.isMaximized() }
+    windowStore?.save(savedWindow)
+  }
+  mainWindow.on('resize', remember)
+  mainWindow.on('move', remember)
+  mainWindow.on('maximize', remember)
+  mainWindow.on('unmaximize', remember)
+  // 닫히기 전에 마지막 자리를 붙잡는다 — 창을 끌다가 바로 끄면 묶어 둔 저장이 아직 안 나갔다
+  mainWindow.on('close', () => {
+    remember()
+    void windowStore?.flush()
+  })
+
   mainWindow.on('closed', () => {
     mainWindow = null
   })
@@ -59,8 +94,15 @@ function createWindow(): void {
 void app.whenReady().then(async () => {
   // 창을 만들기 전에 읽는다 — 렌더러가 getState 를 부를 때 이미 준비돼 있어야 한다
   const registry = await ProjectRegistry.load(storePath(app.getPath('userData')))
+  const windowFile = windowStatePath(app.getPath('userData'))
+  windowStore = new WindowStateStore(windowFile)
+  savedWindow = await loadWindowState(windowFile)
+
   const ipc = registerIpc(() => mainWindow, registry)
-  app.on('before-quit', ipc.dispose)
+  app.on('before-quit', () => {
+    ipc.dispose()
+    void windowStore?.flush()
+  })
 
   // 「…에 관하여」 패널. 안 정하면 Electron 의 이름·버전이 그대로 뜬다.
   app.setAboutPanelOptions({

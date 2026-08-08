@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FitAddon } from '@xterm/addon-fit'
+import { SearchAddon } from '@xterm/addon-search'
 import { Terminal as Xterm } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import { shortcutOf } from '../state/shortcuts'
 import type { Theme } from '../state/useTheme'
+import { TerminalFind } from './TerminalFind'
 
 interface Props {
   /** 어느 프로젝트의 터미널인지. 프로젝트마다 pty 가 따로 있다. */
@@ -32,6 +34,8 @@ function terminalColors(): { background: string; foreground: string } {
 export function Terminal({ projectId, active, resumeId, theme }: Props): React.ReactElement {
   const hostRef = useRef<HTMLDivElement>(null)
   const xtermRef = useRef<Xterm | null>(null)
+  const searchRef = useRef<SearchAddon | null>(null)
+  const [finding, setFinding] = useState(false)
 
   useEffect(() => {
     const host = hostRef.current
@@ -50,6 +54,9 @@ export function Terminal({ projectId, active, resumeId, theme }: Props): React.R
 
     const fit = new FitAddon()
     xterm.loadAddon(fit)
+    // 찾기는 xterm 의 스크롤백에 물어본다 — CLI 가 그린 화면의 내용을 우리는 모른다
+    const search = new SearchAddon()
+    xterm.loadAddon(search)
     xterm.open(host)
     fit.fit()
 
@@ -73,6 +80,7 @@ export function Terminal({ projectId, active, resumeId, theme }: Props): React.R
     })
     observer.observe(host)
     xtermRef.current = xterm
+    searchRef.current = search
 
     return () => {
       observer.disconnect()
@@ -80,6 +88,7 @@ export function Terminal({ projectId, active, resumeId, theme }: Props): React.R
       offExit()
       xterm.dispose()
       xtermRef.current = null
+      searchRef.current = null
     }
   }, [projectId, resumeId])
 
@@ -91,8 +100,47 @@ export function Terminal({ projectId, active, resumeId, theme }: Props): React.R
   }, [theme])
 
   useEffect(() => {
-    if (active) xtermRef.current?.focus()
+    // 찾는 중에는 입력칸이 포커스를 쥔다 — 뺏으면 한 글자도 못 친다
+    if (active && !finding) xtermRef.current?.focus()
+  }, [active, finding])
+
+  // ⌘F. 보고 있는 터미널에서만 듣는다 — 안 보는 탭에도 찾기 칸이 열리면
+  // 어느 터미널을 뒤지는지 알 수 없다.
+  useEffect(() => {
+    if (!active) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (shortcutOf(event)?.kind !== 'terminal-find') return
+      event.preventDefault()
+      setFinding(true)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
   }, [active])
 
-  return <div className="terminal" ref={hostRef} />
+  // 탭을 옮기면 찾기도 접는다. 강조를 남겨 두면 돌아왔을 때 왜 켜져 있는지 알 수 없다.
+  useEffect(() => {
+    if (!active && finding) {
+      searchRef.current?.clearDecorations()
+      setFinding(false)
+    }
+  }, [active, finding])
+
+  return (
+    <div className="terminal-host">
+      <div className="terminal" ref={hostRef} />
+      {finding && (
+        <TerminalFind
+          onFind={(query, back) =>
+            back
+              ? (searchRef.current?.findPrevious(query) ?? false)
+              : (searchRef.current?.findNext(query) ?? false)
+          }
+          onClose={() => {
+            searchRef.current?.clearDecorations()
+            setFinding(false)
+          }}
+        />
+      )}
+    </div>
+  )
 }

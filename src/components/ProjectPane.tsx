@@ -102,11 +102,14 @@ export function ProjectPane({
    *
    * **결과가 앱 밖에서 일어나므로 알림을 띄운다.** 다른 앱이 뒤에서 뜨거나 아예
    * 안 뜨면 방금 누른 것이 먹혔는지 알 길이 없다.
+   *
+   * `line` 은 검색 결과에서만 온다. 앱 밖으로 넘기는 파일에는 쓸 데가 없다 —
+   * 어느 줄로 갈지는 그 앱이 정한다.
    */
-  const openPath = (path: string): void => {
+  const openPath = (path: string, line?: number): void => {
     const target = openTargetOf(path)
     if (target === 'viewer') {
-      files.open(path)
+      files.open(path, line)
       return
     }
 
@@ -126,6 +129,9 @@ export function ProjectPane({
 
   return (
     <div className={`pane${active ? '' : ' pane--off'}`}>
+      {/* 접히면 자리를 비우는 게 아니라 아예 안 그린다 — 폭 0 짜리 빈 칸이 남으면
+          트리가 계속 살아 있어 감시와 재렌더가 그대로 돈다 */}
+      {!sidebar.collapsed && (
       <aside className="sidebar" style={{ width: `${sidebar.width}px` }}>
         <div className="sidebar__head">
           <SidebarPanelSelect
@@ -181,16 +187,20 @@ export function ProjectPane({
           {project.path}
         </div>
       </aside>
+      )}
 
-      {/* 1px 선은 정확히 겨냥하기 어렵다 — 띠는 얇게, hit 영역은 넓게 */}
-      <div
-        className={`resizer${sidebar.dragging ? ' resizer--on' : ''}`}
-        style={{ left: `${sidebar.width}px` }}
-        onMouseDown={sidebar.startDrag}
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="사이드바 폭 조절"
-      />
+      {/* 1px 선은 정확히 겨냥하기 어렵다 — 띠는 얇게, hit 영역은 넓게.
+          접혔을 때는 끌 대상이 없으므로 손잡이도 없앤다 (⌘B 로 되돌린다) */}
+      {!sidebar.collapsed && (
+        <div
+          className={`resizer${sidebar.dragging ? ' resizer--on' : ''}`}
+          style={{ left: `${sidebar.width}px` }}
+          onMouseDown={sidebar.startDrag}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="사이드바 폭 조절"
+        />
+      )}
 
       {/* 제스처는 본문에서만 그린다 — 트리에서 우클릭 드래그를 할 일이 없다 */}
       <main className="main" {...gesture.handlers}>
@@ -248,7 +258,7 @@ export function ProjectPane({
       {palette === 'search' && (
         <SearchPanel
           projectId={project.id}
-          onOpen={files.open}
+          onOpen={openPath}
           onClose={() => setPalette('none')}
         />
       )}

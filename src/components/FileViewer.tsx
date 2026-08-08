@@ -83,6 +83,7 @@ export function FileViewer({ file, onEdit, onFlush }: FileViewerProps): React.Re
           value={shown}
           onChange={(next) => onEdit(file.path, next)}
           onBlur={() => onFlush(file.path)}
+          revealLine={file.revealLine}
         />
       )}
     </div>

@@ -1,0 +1,95 @@
+# 패키징 설정.
+#
+# package.json 의 build 키가 아니라 파일로 둔다 — 이 저장소는 파일마다 "왜" 를
+# 주석으로 남기는데 JSON 에는 달 자리가 없다. 서명을 왜 안 하는지, node-pty 를 왜
+# 손대는지가 여기 없으면 다음 사람이 되돌린다.
+
+appId: com.kimtaehan.developdesktop
+productName: Develop Desktop
+copyright: © 2026 kim-taehan
+
+directories:
+  # 기본값이 dist 인데 거기는 vite 가 렌더러를 내는 자리다 (vite.config.ts).
+  # 그대로 두면 패키징이 렌더러 번들을 지우고 흰 창을 포장한다.
+  output: release
+  buildResources: build
+
+# node-pty 1.1.0 은 N-API(node-addon-api)라 Electron ABI 에 묶이지 않는다.
+# 켜 두면 electron-builder 가 호스트 arch 로 node-pty/build/Release/pty.node 를 만드는데,
+# node-pty 의 로더(lib/utils.js)가 prebuilds 보다 build/Release 를 **먼저** 본다.
+# 그러면 크로스 arch 패키지에 엉뚱한 바이너리가 실리고, 앱은 멀쩡히 뜨다가
+# 터미널을 열 때만 죽는다.
+npmRebuild: false
+
+asar: true
+# .node 는 asar 안에서 dlopen 할 수 없고, spawn-helper 는 posix_spawn 대상이라
+# 실제 파일이어야 한다.
+asarUnpack:
+  - node_modules/node-pty/**
+
+# 실행에 필요한 것만 넣는 **허용 목록**.
+#
+# 런타임 node_modules 는 node-pty 하나뿐이다 — 렌더러 의존성은 vite 가, preload 는
+# esbuild 가 이미 번들에 넣었다. node-pty 의 src·deps·third_party 도 자연히 빠진다.
+#
+# prebuild 는 여기서 **전부** 넣고 플랫폼 블록에서 남의 것을 뺀다. 플랫폼별 files 에
+# 재포함을 적으면 먹지 않는다 (실측: win 블록에 win32-x64 를 적어도 안 실렸다) —
+# 부정 패턴만 플랫폼 단위로 듣는다.
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+  - "!node_modules/**/*"
+  - node_modules/node-pty/package.json
+  - node_modules/node-pty/lib/**/*
+  - node_modules/node-pty/typings/**/*
+  - node_modules/node-pty/prebuilds/**/*
+
+# 패키징 직전에 node_modules 를 손본다 (호스트 arch 산출물 제거 + 실행 비트)
+beforePack: scripts/before-pack.mjs
+# .app 을 만든 뒤 검사하고 ad-hoc 서명한다
+afterPack: scripts/after-pack.mjs
+
+mac:
+  category: public.app-category.developer-tools
+  icon: build/icon.icns
+  # 서명하지 않는다 (Apple Developer 계정 없음). 대신 after-pack 이 ad-hoc 서명하고,
+  # 설치 스크립트가 quarantine 표식을 지운다.
+  identity: null
+  notarize: false
+  target:
+    - target: zip
+      arch:
+        - arm64
+        - x64
+  # **버전을 파일명에 넣지 않는다.** releases/latest/download/<이 이름> 이 영구 주소가
+  # 되어야 install.sh 와 인앱 업데이트가 버전을 조회하지 않아도 된다.
+  artifactName: DevelopDesktop-mac-${arch}.zip
+  # win32 prebuild 는 둘 합쳐 58 MB 다 — mac 패키지에 실을 이유가 없다
+  files:
+    - "!node_modules/node-pty/prebuilds/win32-*/**"
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  # darwin prebuild 와 만들지 않는 win32-arm64(28 MB)를 뺀다
+  files:
+    - "!node_modules/node-pty/prebuilds/darwin-*/**"
+    - "!node_modules/node-pty/prebuilds/win32-arm64/**"
+
+nsis:
+  # 관리자 권한을 묻지 않는다 — 서명이 없어 SmartScreen 을 이미 한 번 넘겨야 하는데
+  # UAC 까지 뜨면 그 자리에서 포기한다.
+  oneClick: true
+  perMachine: false
+  allowElevation: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Develop Desktop
+  # 재설치·업그레이드가 projects.json 을 지우지 않게 한다
+  deleteAppDataOnUninstall: false
+  differentialPackage: false
+  artifactName: DevelopDesktop-Setup-${arch}.exe

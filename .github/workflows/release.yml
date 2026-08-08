@@ -1,0 +1,129 @@
+# main 에 올라온 버전이 아직 릴리스되지 않았을 때만 굽는다.
+#
+# 버전을 안 올린 push 는 첫 잡에서 10초 만에 끝난다 — 문서만 고친 커밋이 mac·win
+# 러너를 돌릴 이유가 없다.
+#
+# **릴리스는 마지막 한 잡에서만 만든다.** 매트릭스 잡이 각자 publish 하면 같은 태그로
+# 초안이 둘 생긴다 (자매 프로젝트에서 실제로 겪은 일이다).
+
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      release: ${{ steps.read.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VER" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$VER 는 이미 릴리스되어 있습니다 — 굽지 않습니다"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "v$VER 를 릴리스합니다"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # 타입·테스트는 싼 ubuntu 에서 한 번만 본다. build 잡 안에 두면 mac·win 에서 두 번 돈다.
+  check:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  build:
+    needs: [version, check]
+    if: needs.version.outputs.release == 'true'
+    strategy:
+      # 한쪽이 깨져도 다른 쪽 로그는 봐야 한다
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            flags: --mac --arm64 --x64
+            artifacts: |
+              release/DevelopDesktop-mac-arm64.zip
+              release/DevelopDesktop-mac-x64.zip
+          - os: windows-latest
+            flags: --win --x64
+            artifacts: release/DevelopDesktop-Setup-x64.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # 절대 --publish 하지 않는다. 릴리스는 아래 한 잡이 만든다.
+      - run: npx electron-builder ${{ matrix.flags }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.os }}
+          path: ${{ matrix.artifacts }}
+          # 조용히 빈 릴리스가 나가는 것을 막는다
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: [version, build]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: dist-*
+          merge-multiple: true
+      - run: ls -l artifacts
+
+      - name: CHANGELOG 에서 이 버전 절만 뽑는다
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          awk -v ver="$VERSION" '
+            $0 ~ "^## \\[" ver "\\]" { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          # 절이 없어도 릴리스는 나가야 한다 — 빈 본문보다 사유가 낫다
+          if [ ! -s notes.md ]; then
+            echo "CHANGELOG.md 에 [$VERSION] 항목이 없습니다." > notes.md
+          fi
+          cat notes.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.version.outputs.version }}
+          name: v${{ needs.version.outputs.version }}
+          body_path: notes.md
+          files: artifacts/*
+          fail_on_unmatched_files: true
+          make_latest: true

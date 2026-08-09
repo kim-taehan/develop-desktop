@@ -55,6 +55,8 @@ const bridge: DevBridge = {
   },
   checkUpdate: () => ipcRenderer.send(IPC.checkUpdate),
   openUpdateDownload: () => ipcRenderer.send(IPC.openUpdate),
+  installUpdate: () => ipcRenderer.send(IPC.installUpdate),
+  restartForUpdate: () => ipcRenderer.send(IPC.restartForUpdate),
   onOpenSettings: (listener) => {
     const handler = (): void => listener()
     ipcRenderer.on(IPC.openSettings, handler)

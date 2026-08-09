@@ -4,8 +4,12 @@ import { checkForUpdate } from './check'
 
 // 새 버전을 지켜본다: 실행할 때 한 번, 그 뒤 4시간마다.
 //
-// **조용히 갈아 끼우지 않는다.** 알리고, 한 번 눌러 내려받는 데까지가 전부다 —
-// 서명이 없는 앱을 우리가 임의로 바꿔치기하면 무엇이 도는지 아무도 모르게 된다.
+// **여기는 보기만 한다.** 받는 것도 갈아 끼우는 것도 install.ts 의 몫이고, 그쪽은
+// 사용자가 누를 때만 움직인다 — 저절로 도는 것과 눌러야 도는 것은 주인이 달라야
+// 어느 쪽이 무엇을 했는지 헷갈리지 않는다.
+
+/** 확인이 아는 부분. 설치 진행은 주인이 달라서 여기 없다 (ipc/updates.ts 가 합친다). */
+export type CheckState = Omit<UpdateStatus, 'install'>
 
 const INTERVAL_MS = 4 * 60 * 60 * 1000
 
@@ -31,11 +35,12 @@ export class UpdateWatch {
 
   constructor(
     private readonly current: string,
-    private readonly onChange: (status: UpdateStatus) => void,
+    /** 뭔가 바뀌었다 — 무엇으로 바뀌었는지는 부른 쪽이 status() 로 읽는다 */
+    private readonly onChange: () => void,
     private readonly notify: (found: UpdateFound) => void,
   ) {}
 
-  status(): UpdateStatus {
+  status(): CheckState {
     return {
       current: this.current,
       checking: this.#checking,
@@ -97,12 +102,12 @@ export class UpdateWatch {
     if (this.#checking) return
 
     this.#checking = true
-    this.onChange(this.status())
+    this.onChange()
     try {
       await this.#run()
     } finally {
       this.#checking = false
-      this.onChange(this.status())
+      this.onChange()
     }
   }
 }

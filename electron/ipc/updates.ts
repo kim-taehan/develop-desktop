@@ -1,7 +1,9 @@
 import { app, ipcMain, Notification, shell } from 'electron'
 import { IPC } from '../../shared/ipc/channels'
 import { releasesPageUrl } from '../../shared/update/release'
+import { UpdateInstaller } from '../update/install'
 import { UpdateWatch } from '../update/watch'
+import type { UpdateStatus } from '../../shared/ipc/types'
 import type { ProjectRegistry } from '../projects/registry'
 
 // 새 버전 감시자와 그것을 여닫는 핸들러.
@@ -11,46 +13,87 @@ import type { ProjectRegistry } from '../projects/registry'
 //
 // 여기만 앱 **바깥**(GitHub 릴리스)을 본다. 프로젝트도 파일도 모른다.
 
+/** 부른 쪽이 앱 메뉴와 종료 정리에 쓰는 손잡이 */
+export interface UpdateHandle {
+  /** 지금 한 번 확인 */
+  checkNow(): Promise<void>
+  /** 종료 정리. 「나중에」로 미뤄 둔 교체가 있으면 이때 조용히 갈아 끼운다. */
+  dispose(): void
+}
+
 /**
- * 업데이트 IPC 를 등록하고 감시자를 돌려준다 — 부른 쪽이 앱 메뉴의
- * 「업데이트 확인…」과 종료 정리에 그대로 쓴다.
+ * 업데이트 IPC 를 등록하고 손잡이를 돌려준다.
+ *
+ * **확인과 설치는 주인이 다르다** — 확인은 저절로 돌고, 설치는 사용자가 누르지 않으면
+ * 움직이지 않는다. 그래서 두 상태를 따로 두고 렌더러에 나갈 때만 합친다. 나가는 길은
+ * updateEvent 하나뿐이다 — 두 길이면 어느 쪽이 최신인지 다툰다.
  */
 export function registerUpdateIpc(
   send: (channel: string, ...args: unknown[]) => void,
   registry: ProjectRegistry,
   pushState: () => void,
-): UpdateWatch {
+): UpdateHandle {
   /**
-   * 새 버전 지켜보기. 알리기까지만 하고 **스스로 갈아 끼우지 않는다** —
-   * 서명이 없는 앱을 우리가 임의로 바꿔치기하면 무엇이 도는지 아무도 모르게 된다.
+   * 새 버전 지켜보기. **알리기까지만 한다** — 받는 것도 갈아 끼우는 것도 installer 의
+   * 몫이고, 그것은 사용자가 누를 때만 움직인다.
    */
-  const updates = new UpdateWatch(
+  const watch = new UpdateWatch(
     app.getVersion(),
-    (status) => send(IPC.updateEvent, status),
+    () => push(),
     (found) => {
       if (!Notification.isSupported()) return
       const notification = new Notification({
         title: `새 버전 ${found.version}`,
-        body: `눌러서 내려받기 — 지금은 ${app.getVersion()} 입니다`,
+        body: `눌러서 설치 — 지금은 ${app.getVersion()} 입니다`,
         silent: true,
       })
-      notification.on('click', () => void shell.openExternal(found.assetUrl ?? found.notesUrl))
+      // 스스로 설치할 수 있는 자리에서는 **브라우저로 보내지 않는다.** 브라우저로 받으면
+      // quarantine 이 붙어 다시 Gatekeeper 앞에 서게 된다 — 설정의 그 줄로 데려간다.
+      notification.on('click', () => {
+        if (installer.state().installable) {
+          app.focus({ steal: true })
+          send(IPC.openSettings)
+          return
+        }
+        void shell.openExternal(found.assetUrl ?? found.notesUrl)
+      })
       notification.show()
     },
   )
-  updates.start(registry.state().updateCheckEnabled)
 
-  ipcMain.handle(IPC.updateStatus, () => updates.status())
-  ipcMain.on(IPC.checkUpdate, () => void updates.checkNow())
+  const installer = new UpdateInstaller(() => push())
+
+  function current(): UpdateStatus {
+    return { ...watch.status(), install: installer.state() }
+  }
+  function push(): void {
+    send(IPC.updateEvent, current())
+  }
+
+  watch.start(registry.state().updateCheckEnabled)
+
+  ipcMain.handle(IPC.updateStatus, () => current())
+  ipcMain.on(IPC.checkUpdate, () => void watch.checkNow())
   ipcMain.on(IPC.openUpdate, () => {
-    const found = updates.status().found
+    const found = watch.status().found
     void shell.openExternal(found?.assetUrl ?? releasesPageUrl())
   })
+  ipcMain.on(IPC.installUpdate, () => {
+    const found = watch.status().found
+    if (found !== null) void installer.start(found)
+  })
+  ipcMain.on(IPC.restartForUpdate, () => installer.restart())
   ipcMain.on(IPC.setUpdateCheckEnabled, (_event, enabled: unknown) => {
     registry.setUpdateCheckEnabled(enabled === true)
-    updates.setEnabled(enabled === true)
+    watch.setEnabled(enabled === true)
     pushState()
   })
 
-  return updates
+  return {
+    checkNow: () => watch.checkNow(),
+    dispose: () => {
+      watch.dispose()
+      installer.onQuit()
+    },
+  }
 }

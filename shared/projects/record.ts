@@ -31,6 +31,19 @@ export interface DesktopState {
   notifyEnabled: boolean
   /** 새 버전이 나왔는지 스스로 확인할지 */
   updateCheckEnabled: boolean
+  /**
+   * claude 를 --dangerously-skip-permissions 로 띄울지.
+   *
+   * 이미 떠 있는 터미널에는 소급되지 않는다 — 다음에 시작하는 터미널부터다.
+   */
+  skipPermissions: boolean
+  /**
+   * claude 에게 이 앱을 조작할 MCP 도구를 줄지.
+   *
+   * 켜면 메인이 127.0.0.1 에 서버를 하나 띄운다 — 끈 동안에는 듣는 포트가 없다.
+   * 터미널은 띄울 때 주소를 인자로 받으므로, 이미 돌고 있는 CLI 는 그대로다.
+   */
+  mcpEnabled: boolean
 }
 
 /** 최근 목록 상한. 즐겨찾기는 여기 세지 않는다. */

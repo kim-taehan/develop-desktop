@@ -39,6 +39,9 @@ describe('ProjectRegistry', () => {
       defaultCli: DEFAULT_CLI,
       notifyEnabled: true,
       updateCheckEnabled: true,
+      // 승인을 건너뛰는 쪽과 포트를 여는 쪽은 켠 기록이 있을 때만 켠다
+      skipPermissions: false,
+      mcpEnabled: false,
     })
   })
 
@@ -179,6 +182,15 @@ describe('ProjectRegistry — 이름·CLI', () => {
 
     const second = await load(file)
     expect(second.state().notifyEnabled).toBe(false)
+  })
+
+  it('퍼미션 건너뛰기 스위치는 저장된다', async () => {
+    const first = await load(file)
+    first.setSkipPermissions(true)
+    await first.flush()
+
+    const second = await load(file)
+    expect(second.state().skipPermissions).toBe(true)
   })
 
   it('프로젝트 CLI 와 기본값은 따로 산다', async () => {

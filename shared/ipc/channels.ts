@@ -12,6 +12,14 @@ export const IPC = {
   renameProject: 'project:rename',
   setDefaultCli: 'project:default-cli',
   setNotifyEnabled: 'settings:notify',
+  /** claude 를 승인 없이(--dangerously-skip-permissions) 띄울지 */
+  setSkipPermissions: 'settings:skip-permissions',
+  /** 이 앱을 조작할 MCP 서버를 띄울지 */
+  setMcpEnabled: 'settings:mcp',
+  /** 메인 → 렌더러: MCP 도구가 그 프로젝트의 파일을 열라고 한다 */
+  openFileEvent: 'files:open-request',
+  /** 렌더러 → 메인: 무엇을 보고 있는지 (열어 둔 탭·마지막으로 본 파일) */
+  reportView: 'view:report',
   /** 새 버전을 스스로 확인할지 */
   setUpdateCheckEnabled: 'settings:update-check',
   updateStatus: 'update:status',

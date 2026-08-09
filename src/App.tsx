@@ -44,6 +44,8 @@ const EMPTY: DesktopState = {
   defaultCli: DEFAULT_CLI,
   notifyEnabled: true,
   updateCheckEnabled: true,
+  skipPermissions: false,
+  mcpEnabled: false,
 }
 
 export function App(): React.ReactElement {
@@ -247,11 +249,15 @@ export function App(): React.ReactElement {
         <SettingsDialog
           notifyEnabled={state.notifyEnabled}
           defaultCli={state.defaultCli}
+          skipPermissions={state.skipPermissions}
+          mcpEnabled={state.mcpEnabled}
           theme={theme.choice}
           update={update}
           updateCheckEnabled={state.updateCheckEnabled}
           onNotifyChange={(enabled) => window.dev.setNotifyEnabled(enabled)}
           onDefaultCliChange={(cli) => window.dev.setDefaultCli(cli)}
+          onSkipPermissionsChange={(enabled) => window.dev.setSkipPermissions(enabled)}
+          onMcpEnabledChange={(enabled) => window.dev.setMcpEnabled(enabled)}
           onThemeChange={theme.setChoice}
           onUpdateCheckChange={(enabled) => window.dev.setUpdateCheckEnabled(enabled)}
           onCheckUpdate={() => window.dev.checkUpdate()}

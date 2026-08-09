@@ -19,6 +19,8 @@ interface ProjectDeps {
   notified: Set<string>
   /** 닫을 때 그 프로젝트의 CLI 도 내린다 */
   terminals: Map<string, CliTerminal>
+  /** MCP 서버를 켜고 끈다 — 설정만 저장하면 포트가 열린 채로 남는다 */
+  applyMcp: (enabled: boolean) => void
 }
 
 export function registerProjectIpc({
@@ -27,6 +29,7 @@ export function registerProjectIpc({
   pushState,
   notified,
   terminals,
+  applyMcp,
 }: ProjectDeps): void {
   ipcMain.handle(IPC.getState, () => registry.state())
 
@@ -69,6 +72,19 @@ export function registerProjectIpc({
 
   ipcMain.on(IPC.setNotifyEnabled, (_event, enabled: unknown) => {
     registry.setNotifyEnabled(enabled === true)
+    pushState()
+  })
+
+  ipcMain.on(IPC.setSkipPermissions, (_event, enabled: unknown) => {
+    registry.setSkipPermissions(enabled === true)
+    pushState()
+  })
+
+  ipcMain.on(IPC.setMcpEnabled, (_event, enabled: unknown) => {
+    registry.setMcpEnabled(enabled === true)
+    // 저장과 서버를 한 자리에서 함께 움직인다 — 떼어 놓으면 껐는데 포트는 열려 있는,
+    // 화면으로는 안 보이는 어긋남이 난다
+    applyMcp(enabled === true)
     pushState()
   })
 

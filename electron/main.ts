@@ -17,10 +17,21 @@ import {
 //
 // 맨 왼쪽 메뉴 제목은 이걸로 안 바뀐다 — macOS 가 실행 중인 번들의 CFBundleName 을
 // 쓴다. 포장한 앱은 맞고, `npm run dev` 는 Electron.app 이라 "Electron" 으로 보인다.
-app.setName('Develop Desktop')
-
 /** dev 스크립트가 넣어 주면 빌드 산출물 대신 vite 개발 서버를 로드한다. */
 const DEV_SERVER_URL = process.env.DEVDESK_DEV_SERVER_URL
+
+// 개발용은 이름과 저장 폴더를 갈라 둔다.
+//
+// 이름이 같으면 userData 경로가 같고, 그러면 dev 와 배포판이 **같은 projects.json 과
+// 창 위치를 함께 덮어쓴다.** 둘을 같이 띄우면 열어 둔 탭이 뒤섞이는데, 그 어긋남은
+// 다음에 앱을 켤 때까지 안 보인다 — 개발하다 배포판 작업을 잃는 길이다.
+//
+// 포트는 갈라 둘 것이 없다: MCP 서버는 매번 빈 포트를 받아 뜨고, vite 개발 서버는
+// 포장한 앱이 아예 쓰지 않는다.
+app.setName(DEV_SERVER_URL ? 'Develop Desktop Dev' : 'Develop Desktop')
+if (DEV_SERVER_URL) {
+  app.setPath('userData', join(app.getPath('appData'), 'Develop Desktop Dev'))
+}
 
 let mainWindow: BrowserWindow | null = null
 
@@ -35,7 +46,8 @@ function createWindow(): void {
 
   mainWindow = new BrowserWindow({
     ...placementFor(savedWindow, workAreas),
-    title: 'Develop Desktop',
+    // 개발용은 제목이 달라야 창을 헷갈리지 않는다
+    title: app.getName(),
     backgroundColor: '#16181d',
     webPreferences: {
       preload: join(__dirname, 'preload.js'),

@@ -9,6 +9,7 @@ import type { Theme } from '../state/useTheme'
 import type { ToastApi } from '../state/useToasts'
 import { useMouseGesture } from '../state/useMouseGesture'
 import { useOpenFiles } from '../state/useOpenFiles'
+import { useReportView } from '../state/useReportView'
 import { useGitState } from '../state/useGitState'
 import { DiffView } from './DiffView'
 import { FileTree } from './FileTree'
@@ -55,6 +56,8 @@ export function ProjectPane({
   // 안 보는 패널 때문에 git 을 계속 돌리지 않는다. 다만 개수는 선택기에 늘 보여야 하므로
   // 보고 있는 프로젝트라면 켜 둔다.
   const git = useGitState(project.id, active)
+  // 무엇을 보고 있는지 메인에 알린다 — MCP 의 current_view 가 이걸 읽는다
+  useReportView(project.id, files)
   const nav = tabNavigation(files)
   // nav 는 렌더마다 새로 만들어진다. 리스너가 늘 최신 것을 부르도록 한 겹 둔다.
   const navRef = useRef(nav)
@@ -121,6 +124,24 @@ export function ProjectPane({
       else toasts.show(`${name} 을(를) 기본 앱으로 열었습니다`)
     })
   }
+
+  // openPath 는 렌더마다 새로 만들어진다. 리스너가 늘 최신 것을 부르도록 한 겹 둔다.
+  const openRef = useRef(openPath)
+  openRef.current = openPath
+
+  /**
+   * MCP 도구가 연 파일. 여는 길은 트리·검색과 같은 문(openPath)을 쓴다 —
+   * 뷰어가 못 여는 파일을 밖으로 넘기는 판단이 두 벌이 되지 않게.
+   *
+   * **보고 있는 탭으로 옮기지 않는다.** 뒤에서 도는 CLI 가 화면을 낚아채면
+   * 지금 하던 일이 끊긴다. 그 프로젝트로 가면 열려 있다.
+   */
+  useEffect(() => {
+    return window.dev.onOpenFile((projectId, path, line) => {
+      if (projectId !== project.id) return
+      openRef.current(path, line)
+    })
+  }, [project.id])
 
   // 트리는 git 상태가 바뀔 때만 다시 만든다 — 렌더마다 새 Map 을 만들면 트리 전체가 다시 그려진다
   const badges = useMemo(() => buildBadges(git.state), [git.state])

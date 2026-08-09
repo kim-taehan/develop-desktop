@@ -15,11 +15,15 @@ import { ThemeSelect } from './ThemeSelect'
 export interface SettingsDialogProps {
   notifyEnabled: boolean
   defaultCli: CliKind
+  skipPermissions: boolean
+  mcpEnabled: boolean
   theme: Theme
   update: UpdateStatus
   updateCheckEnabled: boolean
   onNotifyChange: (enabled: boolean) => void
   onDefaultCliChange: (cli: CliKind) => void
+  onSkipPermissionsChange: (enabled: boolean) => void
+  onMcpEnabledChange: (enabled: boolean) => void
   onThemeChange: (theme: Theme) => void
   onUpdateCheckChange: (enabled: boolean) => void
   onCheckUpdate: () => void
@@ -30,11 +34,15 @@ export interface SettingsDialogProps {
 export function SettingsDialog({
   notifyEnabled,
   defaultCli,
+  skipPermissions,
+  mcpEnabled,
   theme,
   update,
   updateCheckEnabled,
   onNotifyChange,
   onDefaultCliChange,
+  onSkipPermissionsChange,
+  onMcpEnabledChange,
   onThemeChange,
   onUpdateCheckChange,
   onCheckUpdate,
@@ -88,6 +96,38 @@ export function SettingsDialog({
           </span>
           <CliSelect value={defaultCli} onChange={onDefaultCliChange} label="" />
         </div>
+
+        <label className="settings__row">
+          <span className="settings__label">
+            퍼미션 건너뛰기
+            <span className="settings__hint">
+              Claude Code 를 --dangerously-skip-permissions 로 띄웁니다. 파일 수정도 명령
+              실행도 묻지 않습니다. 다음에 시작하는 터미널부터 적용되고, 지금 돌고 있는
+              것은 그대로입니다.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            checked={skipPermissions}
+            onChange={(event) => onSkipPermissionsChange(event.target.checked)}
+          />
+        </label>
+
+        <label className="settings__row">
+          <span className="settings__label">
+            앱 조작 도구 (MCP)
+            <span className="settings__hint">
+              Claude Code 가 이 앱의 파일을 화면에 열 수 있게 합니다. 켜면 127.0.0.1 에만
+              들리는 서버가 하나 뜨고, 끄면 그 포트도 닫힙니다. 다음에 시작하는 터미널부터
+              도구가 붙습니다.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            checked={mcpEnabled}
+            onChange={(event) => onMcpEnabledChange(event.target.checked)}
+          />
+        </label>
 
         <UpdateRow
           update={update}

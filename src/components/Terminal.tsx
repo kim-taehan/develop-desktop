@@ -19,6 +19,14 @@ interface Props {
 }
 
 /**
+ * 이보다 좁게 잡히면 잰 것이 아니라 못 잰 것이다.
+ *
+ * 창을 아무리 줄여도 터미널이 20칸 밑으로 내려가지 않는다 — 사이드바를 접어도,
+ * 탭을 여섯 개 열어도. 그보다 작은 값은 화면이 아직 자리를 못 잡은 순간의 것이다.
+ */
+const MIN_COLS = 20
+
+/**
  * 지금 테마의 터미널 색. **CSS 변수에서 읽는다** — 팔레트를 두 벌 두면
  * 테마를 하나 고칠 때마다 여기도 같이 고쳐야 하고, 잊으면 터미널만 옛 색으로 남는다.
  */
@@ -58,7 +66,25 @@ export function Terminal({ projectId, active, resumeId, theme }: Props): React.R
     const search = new SearchAddon()
     xterm.loadAddon(search)
     xterm.open(host)
-    fit.fit()
+
+    /**
+     * 잰 크기를 터미널과 pty 에 함께 맞춘다. **못 잴 형편이면 아무것도 안 한다.**
+     *
+     * 안 보는 탭은 display:none 이라 잴 것이 없고, 탭을 옮기는 순간에는 잠깐 0에
+     * 가까운 폭이 잡힌다. 그 값을 그대로 맞추면 폭이 2칸까지 줄어드는데(FitAddon 의
+     * 하한이 2다) 그 폭이 pty 로 나가면 CLI 는 글자마다 줄을 바꿔 출력한다.
+     *
+     * 돌아와서 폭을 되돌려도 **이미 흘러간 출력은 그 모양으로 남는다** — 스크롤백을
+     * 되돌릴 방법이 없다. 그래서 잘못 잰 값은 내보내기 전에 여기서 버린다.
+     */
+    const applyFit = (): void => {
+      const size = fit.proposeDimensions()
+      if (size === undefined || Number.isNaN(size.cols) || size.cols < MIN_COLS) return
+      xterm.resize(size.cols, size.rows)
+      window.dev.resize(projectId, size.cols, size.rows)
+    }
+
+    applyFit()
 
     // 터미널이 여럿이므로 내 것만 골라 쓴다
     const offData = window.dev.onData((id, chunk) => {
@@ -74,10 +100,7 @@ export function Terminal({ projectId, active, resumeId, theme }: Props): React.R
       if (failure !== null) xterm.writeln(`\x1b[31m${failure}\x1b[0m`)
     })
 
-    const observer = new ResizeObserver(() => {
-      fit.fit()
-      window.dev.resize(projectId, xterm.cols, xterm.rows)
-    })
+    const observer = new ResizeObserver(applyFit)
     observer.observe(host)
     xtermRef.current = xterm
     searchRef.current = search

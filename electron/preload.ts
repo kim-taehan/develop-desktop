@@ -33,6 +33,17 @@ const bridge: DevBridge = {
   renameProject: (projectId, name) => ipcRenderer.send(IPC.renameProject, projectId, name),
   setDefaultCli: (cli) => ipcRenderer.send(IPC.setDefaultCli, cli),
   setNotifyEnabled: (enabled) => ipcRenderer.send(IPC.setNotifyEnabled, enabled),
+  setSkipPermissions: (enabled) => ipcRenderer.send(IPC.setSkipPermissions, enabled),
+  setMcpEnabled: (enabled) => ipcRenderer.send(IPC.setMcpEnabled, enabled),
+  reportView: (projectId, view) => ipcRenderer.send(IPC.reportView, projectId, view),
+  onOpenFile: (listener) => {
+    const handler = (_event: unknown, projectId: string, path: string, line?: number): void =>
+      listener(projectId, path, line)
+    ipcRenderer.on(IPC.openFileEvent, handler)
+    return () => {
+      ipcRenderer.off(IPC.openFileEvent, handler)
+    }
+  },
   setUpdateCheckEnabled: (enabled) => ipcRenderer.send(IPC.setUpdateCheckEnabled, enabled),
   getUpdateStatus: () => ipcRenderer.invoke(IPC.updateStatus) as Promise<UpdateStatus>,
   onUpdateStatus: (listener) => {

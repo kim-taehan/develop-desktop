@@ -1,6 +1,10 @@
 import type { BrowserWindow } from 'electron'
 import { IPC } from '../../shared/ipc/channels'
 import { ProjectWatcher } from '../files/watcher'
+import { describeView } from '../mcp/currentView'
+import { openTargetOf } from '../mcp/openFile'
+import { McpServer } from '../mcp/server'
+import { registerViewIpc, type ViewStore } from './view'
 import type { ProjectRegistry } from '../projects/registry'
 import type { ActivityWatch } from '../pty/activity'
 import type { CliTerminal } from '../pty/terminal'
@@ -38,6 +42,8 @@ export function registerIpc(
   const terminals = new Map<string, CliTerminal>()
   const watchers = new Map<string, ProjectWatcher>()
   const activity = new Map<string, ActivityWatch>()
+  /** 프로젝트마다 무엇을 보고 있는지. 주인은 렌더러고 여기는 받아 두는 자리다. */
+  const views: ViewStore = new Map()
   /**
    * 이미 알린 프로젝트. 그 탭을 한 번 보면 지운다.
    *
@@ -76,6 +82,11 @@ export function registerIpc(
 
   const pushState = (): void => {
     syncWatchers()
+    // 닫은 프로젝트의 화면 상태는 남겨 둘 이유가 없다 — 감시자와 같은 규칙이다
+    const open = new Set(registry.state().openIds)
+    for (const projectId of views.keys()) {
+      if (!open.has(projectId)) views.delete(projectId)
+    }
     send(IPC.stateEvent, registry.state())
   }
 
@@ -86,16 +97,59 @@ export function registerIpc(
   const rootOf = (projectId: unknown): string | undefined =>
     typeof projectId === 'string' ? registry.pathOf(projectId) : undefined
 
+  /**
+   * claude 가 이 앱을 조작하는 문.
+   *
+   * 도구가 하는 일은 **화면에 알리는 것뿐**이다 — 파일을 직접 읽거나 고치지 않는다.
+   * 프로젝트 신원은 서버가 URL 에서 읽어 여기로 넘겨주므로, 어느 탭의 CLI 인지는
+   * 요청이 스스로 주장하는 것이 아니라 우리가 띄울 때 정해 준 주소로 정해진다.
+   */
+  const mcp = new McpServer(async (projectId, name, args) => {
+    const root = rootOf(projectId)
+    if (root === undefined) throw new Error('닫힌 프로젝트입니다')
+
+    if (name === 'current_view') {
+      return describeView({
+        view: views.get(projectId),
+        focused: registry.state().activeId === projectId,
+      })
+    }
+
+    if (name !== 'open_file') throw new Error(`모르는 도구입니다: ${name}`)
+
+    const target = await openTargetOf(root, args)
+    send(IPC.openFileEvent, projectId, target.path, target.line)
+    return `${target.path} 을(를) 화면에 열었습니다`
+  })
+
+  /** 설정을 따라 서버를 켜고 끈다. 끄면 듣던 포트가 닫힌다. */
+  const applyMcp = (enabled: boolean): void => {
+    if (enabled) void mcp.start()
+    else void mcp.stop()
+  }
+  applyMcp(registry.state().mcpEnabled)
+
   const updates = registerUpdateIpc(send, registry, pushState)
-  registerProjectIpc({ getWindow, registry, pushState, notified, terminals })
+  registerProjectIpc({ getWindow, registry, pushState, notified, terminals, applyMcp })
   registerFileIpc(getWindow, rootOf)
+  registerViewIpc(views)
   registerInspectIpc(registry, rootOf)
-  registerTerminalIpc({ getWindow, registry, send, pushState, notified, terminals, activity })
+  registerTerminalIpc({
+    getWindow,
+    registry,
+    send,
+    pushState,
+    notified,
+    terminals,
+    activity,
+    mcpAddress: () => mcp.address(),
+  })
 
   return {
     checkUpdate: () => void updates.checkNow(),
     dispose: () => {
       updates.dispose()
+      void mcp.stop()
       for (const watch of activity.values()) watch.dispose()
       activity.clear()
       for (const terminal of terminals.values()) terminal.dispose()

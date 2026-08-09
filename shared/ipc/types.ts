@@ -63,6 +63,29 @@ export interface UpdateStatus {
   failure: string | null
 }
 
+/**
+ * 한 프로젝트에서 사용자가 무엇을 보고 있는지. **주인은 렌더러다** — 열어 둔 탭은
+ * 화면의 상태라 메인이 알 길이 없으므로, 바뀔 때마다 렌더러가 알려 준다.
+ *
+ * MCP 도구가 이걸 읽어 "이거", "여기" 같은 말을 풀어낸다.
+ */
+export interface ProjectView {
+  /** 지금 보고 있는 본문 탭. `terminal` 이면 claude 화면이다. */
+  activeTab: string
+  /** 열어 둔 파일 탭 (왼쪽부터). diff 탭은 `git:` 접두사가 붙는다. */
+  openFiles: string[]
+  /**
+   * 마지막으로 본 파일.
+   *
+   * **claude 화면으로 돌아와도 남는다.** 파일을 보는 동안에는 채팅이 가려져 있어
+   * 사용자가 말을 거는 순간의 활성 탭은 늘 `terminal` 이다 — "이거" 가 가리키는 것은
+   * 지금 보는 탭이 아니라 방금까지 보던 파일이다.
+   */
+  lastViewedFile: string | null
+  /** 앱에서 고쳤지만 아직 저장 안 한 파일 — 디스크에는 옛 내용이 있다 */
+  unsaved: string[]
+}
+
 /** 만들기·이름 변경·휴지통 결과 */
 export type CreateResult =
   | { ok: true }
@@ -96,6 +119,19 @@ export interface DevBridge {
   /** 앞으로 열 프로젝트의 기본값 */
   setDefaultCli(cli: CliKind): void
   setNotifyEnabled(enabled: boolean): void
+  /** 다음에 시작하는 터미널부터 적용된다 — 이미 떠 있는 CLI 는 그대로다 */
+  setSkipPermissions(enabled: boolean): void
+  /** 끄면 듣던 포트도 닫힌다. 다음에 시작하는 터미널부터 도구가 붙는다. */
+  setMcpEnabled(enabled: boolean): void
+  /**
+   * MCP 도구가 파일을 열라고 했다. `path` 는 그 프로젝트 루트 기준 상대경로다.
+   *
+   * 보고 있는 탭으로 옮기지는 않는다 — 뒤에서 도는 CLI 가 화면을 낚아채면
+   * 알림보다 더한 방해가 된다.
+   */
+  onOpenFile(listener: (projectId: string, path: string, line?: number) => void): () => void
+  /** 보고 있는 것이 바뀌었다고 메인에 알린다. MCP 도구가 이걸 읽는다. */
+  reportView(projectId: string, view: ProjectView): void
   /** 새 버전을 스스로 확인할지 */
   setUpdateCheckEnabled(enabled: boolean): void
   getUpdateStatus(): Promise<UpdateStatus>

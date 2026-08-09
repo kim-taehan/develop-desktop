@@ -49,6 +49,33 @@ export interface UpdateFound {
   notesUrl: string
 }
 
+/**
+ * 받아서 갈아 끼우기의 현재 모습.
+ *
+ * 확인(UpdateStatus 의 나머지)과 갈라 둔다 — 확인은 저절로 돌지만 이쪽은 사용자가
+ * 누르지 않으면 idle 에서 움직이지 않는다.
+ */
+export interface UpdateInstallState {
+  /**
+   * 앱이 직접 설치할 수 있는 자리인지 (macOS 포장판).
+   *
+   * 아니면 화면은 예전처럼 브라우저로 받게 한다 — 눌러도 실패만 하는 버튼을 두지 않는다.
+   */
+  installable: boolean
+  phase: 'idle' | 'downloading' | 'ready' | 'failed'
+  /**
+   * 받고 있거나 받아 둔 버전. idle 이면 null.
+   *
+   * UpdateFound 를 다시 보지 않으려고 여기 적는다 — 릴리스가 지워지면 확인 쪽 found 는
+   * null 로 돌아가는데, 그렇다고 **이미 받아 둔 것을 못 쓰게 되지는 않는다.**
+   */
+  version: string | null
+  /** downloading 일 때의 진행률. 길이를 모르면 -1 — 0 이면 멈춘 것처럼 보인다. */
+  percent: number
+  /** failed 일 때의 사유 */
+  error: string | null
+}
+
 /** 업데이트 확인의 현재 모습. 주인은 메인이다. */
 export interface UpdateStatus {
   /** 지금 도는 버전 */
@@ -61,6 +88,8 @@ export interface UpdateStatus {
   found: UpdateFound | null
   /** 마지막 확인이 실패한 사유. 성공하면 null. */
   failure: string | null
+  /** 받아서 갈아 끼우기가 어디까지 왔는지 */
+  install: UpdateInstallState
 }
 
 /**
@@ -141,8 +170,12 @@ export interface DevBridge {
   onUpdateStatus(listener: (status: UpdateStatus) => void): () => void
   /** 지금 확인. 결과는 onUpdateStatus 로 온다. */
   checkUpdate(): void
-  /** 이 기계에 맞는 설치 파일을 기본 브라우저로 연다 */
+  /** 이 기계에 맞는 설치 파일을 기본 브라우저로 연다 (스스로 설치할 수 없는 자리에서) */
   openUpdateDownload(): void
+  /** 받아서 설치 준비까지. 진행은 onUpdateStatus 의 install 로 온다. */
+  installUpdate(): void
+  /** 받아 둔 것으로 지금 갈아 끼운다 — 앱이 꺼졌다 새 버전으로 다시 뜬다 */
+  restartForUpdate(): void
   /** 메뉴에서 환경설정을 골랐다 */
   onOpenSettings(listener: () => void): () => void
   /** 메뉴에서 "여러 프로젝트에 보내기" 를 골랐다 */

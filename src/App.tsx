@@ -35,6 +35,7 @@ const NO_UPDATE: UpdateStatus = {
   checkedAt: 0,
   found: null,
   failure: null,
+  install: { installable: false, phase: 'idle', version: null, percent: -1, error: null },
 }
 
 const EMPTY: DesktopState = {
@@ -81,7 +82,7 @@ export function App(): React.ReactElement {
     const version = update.found?.version
     if (version === undefined || toastedRef.current === version) return
     toastedRef.current = version
-    toasts.show(`새 버전 ${version} 이 나왔습니다 — 설정(⌘,)에서 내려받을 수 있습니다`)
+    toasts.show(`새 버전 ${version} 이 나왔습니다 — 설정(⌘,)에서 설치할 수 있습니다`)
   }, [update.found, toasts])
 
   // 설정과 브로드캐스트는 앱 메뉴에서도 열린다 — 문이 둘이어도 여기 한 곳에서 켠다
@@ -262,6 +263,8 @@ export function App(): React.ReactElement {
           onUpdateCheckChange={(enabled) => window.dev.setUpdateCheckEnabled(enabled)}
           onCheckUpdate={() => window.dev.checkUpdate()}
           onDownloadUpdate={() => window.dev.openUpdateDownload()}
+          onInstallUpdate={() => window.dev.installUpdate()}
+          onRestartForUpdate={() => window.dev.restartForUpdate()}
           onClose={() => setSettings(false)}
         />
       )}

@@ -25,8 +25,12 @@ export const IPC = {
   updateStatus: 'update:status',
   /** 지금 확인 (설정의 버튼). 결과는 updateEvent 로만 온다. */
   checkUpdate: 'update:check',
-  /** 이 기계에 맞는 설치 파일을 기본 브라우저로 연다 */
+  /** 이 기계에 맞는 설치 파일을 기본 브라우저로 연다 (스스로 설치할 수 없는 자리에서) */
   openUpdate: 'update:open',
+  /** 앱이 직접 받아 설치 준비까지 한다. 진행은 updateEvent 로만 온다. */
+  installUpdate: 'update:install',
+  /** 받아 둔 것으로 지금 갈아 끼운다 (종료 → 교체 → 재실행) */
+  restartForUpdate: 'update:restart',
   /** 메인 → 렌더러: 업데이트 확인 결과가 바뀌었다 */
   updateEvent: 'update:changed',
   /** 메인 → 렌더러: 메뉴에서 환경설정을 골랐다 */

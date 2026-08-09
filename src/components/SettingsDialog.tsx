@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import type { CliKind } from '../../shared/cli'
 import type { UpdateStatus } from '../../shared/ipc/types'
-import { quarantineHint } from '../../shared/update/release'
 import type { Theme } from '../state/useTheme'
 import { CliSelect } from './CliSelect'
 import { ThemeSelect } from './ThemeSelect'
+import { UpdateRow } from './UpdateRow'
 
 // 설정 창.
 //
@@ -28,6 +28,8 @@ export interface SettingsDialogProps {
   onUpdateCheckChange: (enabled: boolean) => void
   onCheckUpdate: () => void
   onDownloadUpdate: () => void
+  onInstallUpdate: () => void
+  onRestartForUpdate: () => void
   onClose: () => void
 }
 
@@ -47,6 +49,8 @@ export function SettingsDialog({
   onUpdateCheckChange,
   onCheckUpdate,
   onDownloadUpdate,
+  onInstallUpdate,
+  onRestartForUpdate,
   onClose,
 }: SettingsDialogProps): React.ReactElement {
   useEffect(() => {
@@ -134,104 +138,16 @@ export function SettingsDialog({
           enabled={updateCheckEnabled}
           onEnabledChange={onUpdateCheckChange}
           onCheck={onCheckUpdate}
+          onInstall={onInstallUpdate}
+          onRestart={onRestartForUpdate}
+          // 「나중에」는 받아 둔 것을 그대로 두고 물러나는 것뿐이다 — 교체는 다음 종료 때
+          onLater={onClose}
           onDownload={onDownloadUpdate}
         />
 
         <button type="button" className="settings__close" onClick={onClose}>
           닫기
         </button>
-      </div>
-    </div>
-  )
-}
-
-interface UpdateRowProps {
-  update: UpdateStatus
-  enabled: boolean
-  onEnabledChange: (enabled: boolean) => void
-  onCheck: () => void
-  onDownload: () => void
-}
-
-/**
- * 업데이트 자리.
- *
- * 알림은 놓칠 수 있으므로 **여기가 지속되는 자리**다 — 새 버전이 있다는 사실은
- * 설정을 열면 언제든 다시 보인다.
- *
- * macOS 는 내려받기만으로 끝나지 않는다. 미서명 앱이라 브라우저로 받은 zip 은
- * quarantine 표식이 붙어 "손상되었기 때문에 열 수 없습니다" 로 막힌다 — 그 한 줄을
- * 함께 보여주지 않으면 받아 놓고 못 여는 자리에서 끝난다.
- */
-function UpdateRow({
-  update,
-  enabled,
-  onEnabledChange,
-  onCheck,
-  onDownload,
-}: UpdateRowProps): React.ReactElement {
-  const [copied, setCopied] = useState(false)
-  const isMac = navigator.userAgent.includes('Mac')
-
-  const line =
-    update.found !== null
-      ? `새 버전 ${update.found.version} — 지금은 ${update.current}`
-      : update.failure !== null
-        ? `확인하지 못했습니다: ${update.failure}`
-        : update.checkedAt === 0
-          ? `버전 ${update.current}`
-          : `버전 ${update.current} — 최신입니다`
-
-  return (
-    <div className="settings__row settings__row--stack">
-      <span className="settings__label">
-        업데이트
-        <span className="settings__hint">
-          실행할 때와 4시간마다 GitHub 릴리스를 봅니다. 알리기만 하고 스스로 바꾸지
-          않습니다 — 내려받기를 누르면 브라우저가 이 기계에 맞는 설치 파일을 받습니다.
-        </span>
-      </span>
-
-      <div className="update">
-        <span className={`update__line${update.found !== null ? ' update__line--new' : ''}`}>
-          {line}
-        </span>
-
-        <div className="update__actions">
-          {update.found !== null && (
-            <button type="button" className="update__get" onClick={onDownload}>
-              {update.found.version} 내려받기
-            </button>
-          )}
-          <button type="button" className="update__check" disabled={update.checking} onClick={onCheck}>
-            {update.checking ? '확인 중…' : '지금 확인'}
-          </button>
-        </div>
-
-        {update.found !== null && isMac && (
-          <div className="update__quarantine">
-            <span className="update__hint">받은 뒤 한 번 실행해야 열립니다</span>
-            <code>{quarantineHint()}</code>
-            <button
-              type="button"
-              className="update__copy"
-              onClick={() => {
-                void navigator.clipboard.writeText(quarantineHint()).then(() => setCopied(true))
-              }}
-            >
-              {copied ? '복사됨' : '복사'}
-            </button>
-          </div>
-        )}
-
-        <label className="update__auto">
-          <input
-            type="checkbox"
-            checked={enabled}
-            onChange={(event) => onEnabledChange(event.target.checked)}
-          />
-          새 버전을 스스로 확인
-        </label>
       </div>
     </div>
   )

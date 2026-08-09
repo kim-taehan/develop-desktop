@@ -2122,6 +2122,54 @@ body {
   cursor: default;
 }
 
+.update__progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.update__bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.update__bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 120ms linear;
+}
+
+/* 길이를 모를 때. 채우는 대신 훑고 지나가 "도는 중" 만 말한다 */
+.update__bar--unknown span {
+  width: 30%;
+  animation: update-sweep 1.2s ease-in-out infinite;
+}
+
+@keyframes update-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+.update__percent {
+  flex: none;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.update__error {
+  font-size: 11px;
+  color: #fca5a5;
+}
+
 /* 미서명 앱이라 받은 뒤 한 줄이 더 필요하다 — 안 알리면 못 여는 자리에서 끝난다 */
 .update__quarantine {
   display: flex;

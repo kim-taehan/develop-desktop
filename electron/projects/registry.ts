@@ -21,6 +21,8 @@ export class ProjectRegistry {
   #defaultCli: CliKind
   #notifyEnabled: boolean
   #updateCheckEnabled: boolean
+  #skipPermissions: boolean
+  #mcpEnabled: boolean
   /** 저장은 한 줄로 세운다 — 두 쓰기가 겹치면 파일이 깨진다. */
   #writing: Promise<void> = Promise.resolve()
 
@@ -34,6 +36,8 @@ export class ProjectRegistry {
     this.#defaultCli = state.defaultCli
     this.#notifyEnabled = state.notifyEnabled
     this.#updateCheckEnabled = state.updateCheckEnabled
+    this.#skipPermissions = state.skipPermissions
+    this.#mcpEnabled = state.mcpEnabled
   }
 
   static async load(filePath: string): Promise<ProjectRegistry> {
@@ -59,6 +63,8 @@ export class ProjectRegistry {
       defaultCli: state.defaultCli,
       notifyEnabled: state.notifyEnabled,
       updateCheckEnabled: state.updateCheckEnabled,
+      skipPermissions: state.skipPermissions,
+      mcpEnabled: state.mcpEnabled,
     })
   }
 
@@ -70,6 +76,8 @@ export class ProjectRegistry {
       defaultCli: this.#defaultCli,
       notifyEnabled: this.#notifyEnabled,
       updateCheckEnabled: this.#updateCheckEnabled,
+      skipPermissions: this.#skipPermissions,
+      mcpEnabled: this.#mcpEnabled,
     }
   }
 
@@ -157,6 +165,18 @@ export class ProjectRegistry {
 
   setNotifyEnabled(enabled: boolean): void {
     this.#notifyEnabled = enabled
+    this.#persist()
+  }
+
+  /** 다음에 시작하는 터미널부터 적용된다 — 돌고 있는 CLI 의 인자는 바꿀 수 없다. */
+  setSkipPermissions(enabled: boolean): void {
+    this.#skipPermissions = enabled
+    this.#persist()
+  }
+
+  /** 끄면 부른 쪽이 서버도 내린다 — 설정만 저장하면 포트가 열린 채로 남는다. */
+  setMcpEnabled(enabled: boolean): void {
+    this.#mcpEnabled = enabled
     this.#persist()
   }
 

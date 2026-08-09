@@ -15,6 +15,8 @@ const EMPTY: DesktopState = {
   defaultCli: DEFAULT_CLI,
   notifyEnabled: true,
   updateCheckEnabled: true,
+  skipPermissions: false,
+  mcpEnabled: false,
 }
 
 export function storePath(userDataDir: string): string {
@@ -76,6 +78,11 @@ function normalize(parsed: unknown): DesktopState {
     notifyEnabled: source['notifyEnabled'] !== false,
     // 껐다는 기록이 없으면 켠 것으로 본다 (notifyEnabled 와 같은 규칙)
     updateCheckEnabled: source['updateCheckEnabled'] !== false,
+    // 여기만 규칙이 반대다 — **켰다는 기록이 있을 때만** 켠다. 승인을 건너뛰는 쪽이
+    // 파일이 깨졌거나 옛 버전이 쓴 파일에서 저절로 켜지면 안 된다.
+    skipPermissions: source['skipPermissions'] === true,
+    // 포트를 여는 쪽도 켠 기록이 있을 때만 켠다 (skipPermissions 와 같은 규칙)
+    mcpEnabled: source['mcpEnabled'] === true,
   }
 }
 

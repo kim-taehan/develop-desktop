@@ -1,7 +1,9 @@
 import { BrowserWindow, ipcMain, Notification } from 'electron'
 import { IPC } from '../../shared/ipc/channels'
 import type { ProjectRegistry } from '../projects/registry'
+import type { McpAddress } from '../mcp/server'
 import { ActivityWatch } from '../pty/activity'
+import { launchArgs } from '../pty/args'
 import { CliTerminal } from '../pty/terminal'
 
 // 프로젝트별 CLI 터미널의 **수명**을 쥐는 자리.
@@ -20,6 +22,8 @@ interface TerminalDeps {
   notified: Set<string>
   terminals: Map<string, CliTerminal>
   activity: Map<string, ActivityWatch>
+  /** MCP 서버 주소. 설정이 꺼져 있으면 null 이다. */
+  mcpAddress: () => McpAddress | null
 }
 
 export function registerTerminalIpc({
@@ -30,6 +34,7 @@ export function registerTerminalIpc({
   notified,
   terminals,
   activity,
+  mcpAddress,
 }: TerminalDeps): void {
   /**
    * 안 보는 탭의 작업이 끝났을 때만 알린다.
@@ -37,6 +42,15 @@ export function registerTerminalIpc({
    * 보고 있는 탭은 화면에 이미 다 나와 있다 — 그것까지 알리면 알림이 소음이 된다.
    * 누르면 그 프로젝트로 옮겨 준다.
    */
+  /**
+   * 아직 안 사라진 알림. 누를 때까지 붙들어 둔다.
+   *
+   * 지역 변수로만 두면 show() 뒤 참조가 없어 GC 가 가져간다 — 배너는 알림 센터에
+   * 한참 남으므로 그 사이 수거되면 눌러도 click 이 오지 않는다. 그때도 macOS 가
+   * 앱은 앞으로 끌어와서, 창만 뜨고 탭은 그대로인 모습으로 보인다.
+   */
+  const pending = new Set<Notification>()
+
   const notifyFinished = (projectId: string): void => {
     const state = registry.state()
     if (!state.notifyEnabled) return
@@ -52,7 +66,14 @@ export function registerTerminalIpc({
       body: '작업이 끝난 것 같습니다',
       silent: false,
     })
+    pending.add(notification)
+    const forget = (): void => {
+      pending.delete(notification)
+    }
+    notification.on('close', forget)
+    notification.on('failed', forget)
     notification.on('click', () => {
+      forget()
       const window = getWindow()
       if (window && !window.isDestroyed()) {
         if (window.isMinimized()) window.restore()
@@ -101,9 +122,13 @@ export function registerTerminalIpc({
       try {
         // 죽인 pty 의 exit·data 는 새 pty 를 만든 "뒤에" 도착한다. 자기 차례인지 확인하지
         // 않으면 옛 pty 의 exit 가 살아 있는 터미널을 지워 입력이 사라진다.
-        // 이어서 열기는 claude 만 — 다른 CLI 에 모르는 인자를 넘기면 못 뜬다
-        const args =
-          cli === 'claude' && typeof resumeId === 'string' ? ['--resume', resumeId] : []
+        // 지금 켜져 있는 값으로 띄운다 — 돌고 있는 CLI 의 인자는 나중에 못 바꾼다
+        const address = mcpAddress()
+        const args = launchArgs(cli, {
+          resumeId: typeof resumeId === 'string' ? resumeId : undefined,
+          skipPermissions: registry.state().skipPermissions,
+          mcp: address === null ? undefined : { ...address, projectId },
+        })
 
         const started: CliTerminal = new CliTerminal(
           cli,

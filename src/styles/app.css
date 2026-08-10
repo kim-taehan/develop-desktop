@@ -439,18 +439,84 @@ body {
 
 .settings {
   align-self: flex-start;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  max-width: 440px;
-  padding: 16px;
+  max-width: 680px;
+  /*
+   * 분류를 눌러도 창이 들썩이지 않도록 높이를 고정한다 — 내용은 오른쪽에서 스크롤한다.
+   * 지금 가장 긴 분류가 210px 남짓이고, 업데이트는 새 버전을 찾으면 진행바와
+   * quarantine 한 줄이 더 붙어 그만큼 자란다. 넘치면 오른쪽만 스크롤한다.
+   */
+  height: min(460px, 76vh);
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--panel);
 }
 
 .settings__title {
-  margin: 0 0 4px;
+  margin: 0;
+  padding: 14px 16px;
   font-size: 15px;
   font-weight: 600;
+}
+
+.settings__body {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+.settings__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  /* 오른쪽 실선을 두지 않는다 — 한 단계 눌린 면이 곧 경계다 (본문 사이드바와 같은 규칙) */
+  background: var(--bg);
+  border-bottom-left-radius: 12px;
+}
+
+.settings__navitem {
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.settings__navitem:hover {
+  color: var(--text);
+  background: var(--panel);
+}
+
+.settings__navitem--on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.settings__pane {
+  padding: 4px 16px 16px;
+  overflow-y: auto;
+}
+
+.settings__heading {
+  margin: 0;
+  padding: 10px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings__foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
 }
 
 .settings__row {
@@ -477,8 +543,27 @@ body {
   line-height: 1.5;
 }
 
+.settings__select {
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.settings__select:hover {
+  border-color: var(--accent);
+}
+
+/* 분류의 마지막 줄에 걸린 밑줄은 다음 줄이 없는데도 더 있는 것처럼 보인다 */
+.settings__pane .settings__row:last-child {
+  border-bottom: none;
+}
+
 .settings__close {
-  margin-top: 14px;
   padding: 6px 14px;
   border: 1px solid var(--border);
   border-radius: 8px;

@@ -12,7 +12,9 @@ import { imageExtOf, promptTextOf } from './state/dropText'
 import { shortcutOf } from './state/shortcuts'
 import { useSidebarWidth } from './state/useSidebarWidth'
 import { useTheme } from './state/useTheme'
+import { useLang } from './state/useLang'
 import { useToasts } from './state/useToasts'
+import { tf } from '../shared/i18n/messages'
 
 /**
  * 붙여넣은 파일의 경로.
@@ -61,6 +63,8 @@ export function App(): React.ReactElement {
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
   const sidebar = useSidebarWidth()
   const theme = useTheme()
+  // 언어를 바꾸면 여기서부터 다시 그려지고, 그 렌더 패스의 t() 가 새 언어를 읽는다
+  const lang = useLang()
   const toasts = useToasts()
   // 업데이트 확인의 주인은 메인이다 — 여기서는 받은 것을 그린다
   const [update, setUpdate] = useState<UpdateStatus>(NO_UPDATE)
@@ -82,7 +86,7 @@ export function App(): React.ReactElement {
     const version = update.found?.version
     if (version === undefined || toastedRef.current === version) return
     toastedRef.current = version
-    toasts.show(`새 버전 ${version} 이 나왔습니다 — 설정(⌘,)에서 설치할 수 있습니다`)
+    toasts.show(tf('Version {0} is available — you can install it from Settings (⌘,)', version))
   }, [update.found, toasts])
 
   // 설정과 브로드캐스트는 앱 메뉴에서도 열린다 — 문이 둘이어도 여기 한 곳에서 켠다
@@ -240,7 +244,7 @@ export function App(): React.ReactElement {
             // 각 pty 는 독립이라 한 번씩 보내면 된다. `\r` 이 CLI 의 전송 키다.
             for (const projectId of projectIds) window.dev.sendInput(projectId, `${text}\r`)
             // 보낸 곳 대부분이 안 보는 탭이다 — 몇 군데 갔는지는 여기서만 알 수 있다
-            toasts.show(`${projectIds.length}개 프로젝트에 보냈습니다`)
+            toasts.show(tf('Sent to {0} projects', projectIds.length))
           }}
           onClose={() => setBroadcast(false)}
         />
@@ -253,6 +257,7 @@ export function App(): React.ReactElement {
           skipPermissions={state.skipPermissions}
           mcpEnabled={state.mcpEnabled}
           theme={theme.choice}
+          lang={lang.lang}
           update={update}
           updateCheckEnabled={state.updateCheckEnabled}
           onNotifyChange={(enabled) => window.dev.setNotifyEnabled(enabled)}
@@ -260,6 +265,7 @@ export function App(): React.ReactElement {
           onSkipPermissionsChange={(enabled) => window.dev.setSkipPermissions(enabled)}
           onMcpEnabledChange={(enabled) => window.dev.setMcpEnabled(enabled)}
           onThemeChange={theme.setChoice}
+          onLangChange={lang.setLang}
           onUpdateCheckChange={(enabled) => window.dev.setUpdateCheckEnabled(enabled)}
           onCheckUpdate={() => window.dev.checkUpdate()}
           onDownloadUpdate={() => window.dev.openUpdateDownload()}

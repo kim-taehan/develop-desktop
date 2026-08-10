@@ -1,16 +1,30 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { CliKind } from '../../shared/cli'
 import type { UpdateStatus } from '../../shared/ipc/types'
 import type { Theme } from '../state/useTheme'
-import { CliSelect } from './CliSelect'
-import { ThemeSelect } from './ThemeSelect'
+import { t, type Lang } from '../../shared/i18n/messages'
+import { AdvancedSection, CliSection, DisplaySection, NotifySection } from './SettingsSections'
 import { UpdateRow } from './UpdateRow'
 
-// 설정 창.
+// 설정 창 — 왼쪽 분류, 오른쪽 내용.
 //
 // 앱 전체에 걸리는 것만 둔다 — 프로젝트마다 다른 것(CLI·즐겨찾기)은 그 프로젝트를
 // 여는 자리와 사이드바에 있다. 여기 모아 두면 "지금 어느 프로젝트 설정인가" 를
 // 늘 되짚어야 한다.
+//
+// 처음에는 한 줄로 쌓았다. 항목이 여섯이 되며 설명까지 세로로 길어져 스크롤 없이는
+// 아래가 안 보였다. **채울 수 있는 분류만 둔다** — 눌러도 빈 화면이 나오는 항목은 없다.
+
+export type SettingsSection = 'display' | 'notify' | 'cli' | 'advanced' | 'update'
+
+// 라벨은 렌더 시점에 t() 로 뽑는다 — 언어를 바꾸면 즉시 반영돼야 하므로 상수로 굳히지 않는다.
+const SECTIONS: { id: SettingsSection; label: string }[] = [
+  { id: 'display', label: 'Display' },
+  { id: 'notify', label: 'Notifications' },
+  { id: 'cli', label: 'CLI' },
+  { id: 'advanced', label: 'Advanced' },
+  { id: 'update', label: 'Updates' },
+]
 
 export interface SettingsDialogProps {
   notifyEnabled: boolean
@@ -18,6 +32,7 @@ export interface SettingsDialogProps {
   skipPermissions: boolean
   mcpEnabled: boolean
   theme: Theme
+  lang: Lang
   update: UpdateStatus
   updateCheckEnabled: boolean
   onNotifyChange: (enabled: boolean) => void
@@ -25,129 +40,106 @@ export interface SettingsDialogProps {
   onSkipPermissionsChange: (enabled: boolean) => void
   onMcpEnabledChange: (enabled: boolean) => void
   onThemeChange: (theme: Theme) => void
+  onLangChange: (lang: Lang) => void
   onUpdateCheckChange: (enabled: boolean) => void
   onCheckUpdate: () => void
   onDownloadUpdate: () => void
   onInstallUpdate: () => void
   onRestartForUpdate: () => void
   onClose: () => void
+  /** 열자마자 보여줄 분류 — 「업데이트 확인…」 은 그 줄을 보여주러 연다 */
+  initialSection?: SettingsSection
 }
 
-export function SettingsDialog({
-  notifyEnabled,
-  defaultCli,
-  skipPermissions,
-  mcpEnabled,
-  theme,
-  update,
-  updateCheckEnabled,
-  onNotifyChange,
-  onDefaultCliChange,
-  onSkipPermissionsChange,
-  onMcpEnabledChange,
-  onThemeChange,
-  onUpdateCheckChange,
-  onCheckUpdate,
-  onDownloadUpdate,
-  onInstallUpdate,
-  onRestartForUpdate,
-  onClose,
-}: SettingsDialogProps): React.ReactElement {
+export function SettingsDialog(props: SettingsDialogProps): React.ReactElement {
+  const [section, setSection] = useState<SettingsSection>(props.initialSection ?? 'display')
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') props.onClose()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [props.onClose])
+
+  const current = SECTIONS.find((candidate) => candidate.id === section)
 
   return (
-    <div className="modal" role="dialog" aria-label="설정" onClick={onClose}>
+    <div className="modal" role="dialog" aria-label={t('Settings')} onClick={props.onClose}>
       <div className="settings" onClick={(event) => event.stopPropagation()}>
-        <h2 className="settings__title">설정</h2>
+        <h2 className="settings__title">{t('Settings')}</h2>
 
-        <div className="settings__row settings__row--stack">
-          <span className="settings__label">
-            UI 테마
-            <span className="settings__hint">
-              고른 색이 다음 실행에도 남습니다. 터미널 배경도 함께 따라갑니다.
-            </span>
-          </span>
-          <ThemeSelect value={theme} onChange={onThemeChange} />
+        <div className="settings__body">
+          <nav className="settings__nav" aria-label={t('Settings categories')}>
+            {SECTIONS.map((candidate) => (
+              <button
+                key={candidate.id}
+                type="button"
+                aria-current={candidate.id === section}
+                className={`settings__navitem${
+                  candidate.id === section ? ' settings__navitem--on' : ''
+                }`}
+                onClick={() => setSection(candidate.id)}
+              >
+                {t(candidate.label)}
+              </button>
+            ))}
+          </nav>
+
+          {/* 분류를 바꾸면 스크롤도 처음으로 돌아가야 한다 — key 로 갈아 끼운다 */}
+          <div className="settings__pane" key={section}>
+            <h3 className="settings__heading">{t(current?.label ?? '')}</h3>
+
+            {section === 'display' && (
+              <DisplaySection
+                theme={props.theme}
+                onThemeChange={props.onThemeChange}
+                lang={props.lang}
+                onLangChange={props.onLangChange}
+              />
+            )}
+            {section === 'notify' && (
+              <NotifySection
+                notifyEnabled={props.notifyEnabled}
+                onNotifyChange={props.onNotifyChange}
+              />
+            )}
+            {section === 'cli' && (
+              <CliSection
+                defaultCli={props.defaultCli}
+                onDefaultCliChange={props.onDefaultCliChange}
+              />
+            )}
+            {section === 'advanced' && (
+              <AdvancedSection
+                skipPermissions={props.skipPermissions}
+                onSkipPermissionsChange={props.onSkipPermissionsChange}
+                mcpEnabled={props.mcpEnabled}
+                onMcpEnabledChange={props.onMcpEnabledChange}
+              />
+            )}
+            {section === 'update' && (
+              <UpdateRow
+                update={props.update}
+                enabled={props.updateCheckEnabled}
+                onEnabledChange={props.onUpdateCheckChange}
+                onCheck={props.onCheckUpdate}
+                onInstall={props.onInstallUpdate}
+                onRestart={props.onRestartForUpdate}
+                // 「나중에」는 받아 둔 것을 그대로 두고 물러나는 것뿐이다 — 교체는 다음 종료 때
+                onLater={props.onClose}
+                onDownload={props.onDownloadUpdate}
+              />
+            )}
+          </div>
         </div>
 
-        <label className="settings__row">
-          <span className="settings__label">
-            작업 완료 알림
-            <span className="settings__hint">
-              안 보는 탭의 작업이 끝나면 알립니다. 출력이 흐르는지로만 판단하는
-              근사치라, 오래 생각하는 구간을 끝난 것으로 볼 수 있습니다.
-            </span>
-          </span>
-          <input
-            type="checkbox"
-            checked={notifyEnabled}
-            onChange={(event) => onNotifyChange(event.target.checked)}
-          />
-        </label>
-
-        <div className="settings__row">
-          <span className="settings__label">
-            기본 CLI
-            <span className="settings__hint">
-              새 폴더를 열 때 미리 고를 CLI. 이미 연 프로젝트는 그대로입니다.
-            </span>
-          </span>
-          <CliSelect value={defaultCli} onChange={onDefaultCliChange} label="" />
+        {/* 스크롤하는 내용 밖에 둔다 — 안에 두면 아래로 내려야 닫기가 보인다 */}
+        <div className="settings__foot">
+          <button type="button" className="settings__close" onClick={props.onClose}>
+            {t('Close')}
+          </button>
         </div>
-
-        <label className="settings__row">
-          <span className="settings__label">
-            퍼미션 건너뛰기
-            <span className="settings__hint">
-              Claude Code 를 --dangerously-skip-permissions 로 띄웁니다. 파일 수정도 명령
-              실행도 묻지 않습니다. 다음에 시작하는 터미널부터 적용되고, 지금 돌고 있는
-              것은 그대로입니다.
-            </span>
-          </span>
-          <input
-            type="checkbox"
-            checked={skipPermissions}
-            onChange={(event) => onSkipPermissionsChange(event.target.checked)}
-          />
-        </label>
-
-        <label className="settings__row">
-          <span className="settings__label">
-            앱 조작 도구 (MCP)
-            <span className="settings__hint">
-              Claude Code 가 이 앱의 파일을 화면에 열 수 있게 합니다. 켜면 127.0.0.1 에만
-              들리는 서버가 하나 뜨고, 끄면 그 포트도 닫힙니다. 다음에 시작하는 터미널부터
-              도구가 붙습니다.
-            </span>
-          </span>
-          <input
-            type="checkbox"
-            checked={mcpEnabled}
-            onChange={(event) => onMcpEnabledChange(event.target.checked)}
-          />
-        </label>
-
-        <UpdateRow
-          update={update}
-          enabled={updateCheckEnabled}
-          onEnabledChange={onUpdateCheckChange}
-          onCheck={onCheckUpdate}
-          onInstall={onInstallUpdate}
-          onRestart={onRestartForUpdate}
-          // 「나중에」는 받아 둔 것을 그대로 두고 물러나는 것뿐이다 — 교체는 다음 종료 때
-          onLater={onClose}
-          onDownload={onDownloadUpdate}
-        />
-
-        <button type="button" className="settings__close" onClick={onClose}>
-          닫기
-        </button>
       </div>
     </div>
   )

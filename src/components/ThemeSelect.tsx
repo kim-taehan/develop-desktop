@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { THEMES, THEME_DESC, THEME_LABEL, THEME_SWATCH, type Theme } from '../state/useTheme'
+import { t } from '../../shared/i18n/messages'
 
 // 테마 고르기. 생김새는 select 지만 직접 만든다 —
 // 네이티브 select 는 항목마다 색 네모를 넣을 수 없다 (option 스타일이 막혀 있다).
@@ -39,10 +40,10 @@ export function ThemeSelect({ value, onChange }: ThemeSelectProps): React.ReactE
         onClick={() => setOpen((current) => !current)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label="UI 테마"
+        aria-label={t('UI theme')}
       >
         <Swatch colors={THEME_SWATCH[value]} />
-        <span className="theme-select__label">{THEME_LABEL[value]}</span>
+        <span className="theme-select__label">{t(THEME_LABEL[value])}</span>
         <span className="theme-select__caret" />
       </button>
 
@@ -62,8 +63,8 @@ export function ThemeSelect({ value, onChange }: ThemeSelectProps): React.ReactE
             >
               <Swatch colors={THEME_SWATCH[choice]} />
               <span className="theme-select__body">
-                <span className="theme-select__label">{THEME_LABEL[choice]}</span>
-                <span className="theme-select__desc">{THEME_DESC[choice]}</span>
+                <span className="theme-select__label">{t(THEME_LABEL[choice])}</span>
+                <span className="theme-select__desc">{t(THEME_DESC[choice])}</span>
               </span>
               {choice === value && <span className="theme-select__check">✓</span>}
             </button>

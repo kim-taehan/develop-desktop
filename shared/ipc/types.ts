@@ -149,8 +149,6 @@ export interface UiPrefs {
   sidebarWidth: string
   /** 접혀 있으면 '1' */
   sidebarCollapsed: string
-  /** 셸 드로어가 펴져 있으면 '1' */
-  shellDrawerOpen: string
   /** 셸 드로어 높이(픽셀). 접혀 있어도 기억한다 — 0 으로 저장하면 돌아갈 자리를 잃는다. */
   shellDrawerHeight: string
 }

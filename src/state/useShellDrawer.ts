@@ -39,27 +39,24 @@ export interface ShellDrawer {
 }
 
 export function useShellDrawer(): ShellDrawer {
-  const [open, setOpen] = useState(loadOpen)
+  // **켤 때는 언제나 접혀 있다.** 지난번 상태를 복원하지 않는다 — 앱을 켜면 먼저 보고
+  // 싶은 것은 claude 지 지난번에 열어 둔 로그가 아니다. ⌘↓ 한 번이면 펴진다.
+  const [open, setOpen] = useState(false)
   const [height, setHeight] = useState(loadHeight)
   const [focus, setFocus] = useState<'main' | 'drawer'>('main')
   const [dragging, setDragging] = useState(false)
-  // 지난번에 편 채로 껐다면 이미 열어 본 것이다 — 켜자마자 셸이 서야 화면이 안 빈다
-  const [everOpened, setEverOpened] = useState(loadOpen)
+  const [everOpened, setEverOpened] = useState(false)
   // 드래그 중 상태 갱신마다 리스너를 다시 걸지 않으려고 ref 로 최신 높이를 든다
   const latest = useRef(height)
 
   const goDown = useCallback(() => {
-    setOpen((current) => {
-      if (!current) window.dev.setUiPref('shellDrawerOpen', '1')
-      return true
-    })
+    setOpen(true)
     setEverOpened(true)
     setFocus('drawer')
   }, [])
 
   const close = useCallback(() => {
     setOpen(false)
-    window.dev.setUiPref('shellDrawerOpen', '0')
     setFocus('main')
   }, [])
 
@@ -113,8 +110,4 @@ function clamp(value: number): number {
 function loadHeight(): number {
   const raw = Number(window.dev.uiPrefs.shellDrawerHeight)
   return Number.isFinite(raw) && raw > 0 ? clamp(raw) : DEFAULT
-}
-
-function loadOpen(): boolean {
-  return window.dev.uiPrefs.shellDrawerOpen === '1'
 }

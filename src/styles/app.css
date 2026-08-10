@@ -2472,6 +2472,11 @@ body {
   background: var(--bg);
 }
 
+/* .pane--off 는 위에 적혀 있어 같은 특이도로는 이 display 에 진다 — 칸은 따로 접는다 */
+.drawer.pane--off {
+  display: none;
+}
+
 /* 손잡이는 띠 위에 겹쳐 세운다 — 칸 안에 자리를 차지하면 낮은 높이에서
    로그 한 줄을 더 밀어낸다 */
 .drawer__grip {

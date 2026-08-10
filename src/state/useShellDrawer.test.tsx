@@ -11,7 +11,6 @@ function stubUiPrefs(initial: Partial<UiPrefs> = {}): UiPrefs {
     lang: '',
     sidebarWidth: '',
     sidebarCollapsed: '',
-    shellDrawerOpen: '',
     shellDrawerHeight: '',
     ...initial,
   }
@@ -69,27 +68,20 @@ describe('useShellDrawer — 펴고 접기', () => {
 })
 
 describe('useShellDrawer — 기억하기', () => {
-  // localStorage 는 file:// 오리진에서 디스크에 안 쓰인다 — 저장은 메인을 거쳐야 남는다
-  it('편 것은 다음 실행에도 남고, 그때는 곧바로 셸을 띄운다', () => {
-    const prefs = stubUiPrefs()
+  // 편 채로 껐어도 다음에 켜면 접혀 있다 — 앱을 켜고 먼저 볼 것은 claude 다
+  it('편 것은 다음 실행으로 넘어가지 않는다', () => {
+    stubUiPrefs()
     const first = renderHook(() => useShellDrawer())
     act(() => first.result.current.goDown())
-    expect(prefs.shellDrawerOpen).toBe('1')
     first.unmount()
 
     const second = renderHook(() => useShellDrawer())
-    expect(second.result.current.open).toBe(true)
-    // 지난번에 편 채로 껐으니 이미 열어 본 것이다 — 켜자마자 서야 화면이 안 빈다
-    expect(second.result.current.everOpened).toBe(true)
+    expect(second.result.current.open).toBe(false)
+    // 접혀 있으니 셸도 안 띄운다
+    expect(second.result.current.everOpened).toBe(false)
   })
 
-  it('접은 것도 남는다', () => {
-    const prefs = stubUiPrefs({ shellDrawerOpen: '1' })
-    const { result } = renderHook(() => useShellDrawer())
-    act(() => result.current.close())
-    expect(prefs.shellDrawerOpen).toBe('0')
-  })
-
+  // localStorage 는 file:// 오리진에서 디스크에 안 쓰인다 — 저장은 메인을 거쳐야 남는다
   it('저장된 높이가 없으면 기본값이다', () => {
     stubUiPrefs()
     expect(renderHook(() => useShellDrawer()).result.current.height).toBe(220)

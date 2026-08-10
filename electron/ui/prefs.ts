@@ -21,7 +21,6 @@ export const EMPTY_UI_PREFS: UiPrefs = {
   lang: '',
   sidebarWidth: '',
   sidebarCollapsed: '',
-  shellDrawerOpen: '',
   shellDrawerHeight: '',
 }
 
@@ -99,7 +98,6 @@ function normalize(parsed: unknown): UiPrefs {
     lang: toText(source['lang']),
     sidebarWidth: toText(source['sidebarWidth']),
     sidebarCollapsed: toText(source['sidebarCollapsed']),
-    shellDrawerOpen: toText(source['shellDrawerOpen']),
     shellDrawerHeight: toText(source['shellDrawerHeight']),
   }
 }

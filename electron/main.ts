@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain, screen, shell } from 'electron'
+import { app, BrowserWindow, clipboard, ipcMain, screen, shell } from 'electron'
 import { IPC } from '../shared/ipc/channels'
 import type { UiPrefs } from '../shared/ipc/types'
 import { EMPTY_UI_PREFS, loadUiPrefs, uiPrefsPath, UiPrefsStore } from './ui/prefs'
@@ -137,6 +137,12 @@ void app.whenReady().then(async () => {
       applyLang(value)
       rebuildMenu()
     }
+  })
+
+  // 터미널에서 고른 글자. 렌더러가 스스로 못 넣는 것은 아니지만, 클립보드는 메인의
+  // 것이라 여기로 모은다 — 창이 포커스를 쥐었는지 같은 조건을 타지 않는다.
+  ipcMain.on(IPC.copyText, (_event, text: string) => {
+    if (typeof text === 'string' && text !== '') clipboard.writeText(text)
   })
 
   const ipc = registerIpc(() => mainWindow, registry)

@@ -11,7 +11,6 @@ function stubUiPrefs(initial: Partial<UiPrefs> = {}): UiPrefs {
     lang: '',
     sidebarWidth: '',
     sidebarCollapsed: '',
-    shellDrawerOpen: '',
     shellDrawerHeight: '',
     ...initial,
   }

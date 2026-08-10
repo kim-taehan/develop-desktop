@@ -149,8 +149,6 @@ export interface UiPrefs {
   sidebarWidth: string
   /** 접혀 있으면 '1' */
   sidebarCollapsed: string
-  /** 셸 드로어가 펴져 있으면 '1' */
-  shellDrawerOpen: string
   /** 셸 드로어 높이(픽셀). 접혀 있어도 기억한다 — 0 으로 저장하면 돌아갈 자리를 잃는다. */
   shellDrawerHeight: string
 }
@@ -188,6 +186,13 @@ export interface DevBridge {
   uiPrefs: UiPrefs
   /** 한 칸만 바꾼다. 메인이 나머지를 그대로 두고 ui.json 에 쓴다. */
   setUiPref(key: keyof UiPrefs, value: string): void
+  /**
+   * 클립보드에 글자를 넣는다.
+   *
+   * 터미널의 선택은 xterm 이 자기가 그리는 것이라 DOM 선택이 아니다 — 메뉴의 복사가
+   * 집어갈 것이 없어 ⌘C 가 빈손으로 돈다. 그래서 고른 글자를 직접 넘긴다.
+   */
+  copyText(text: string): void
   /**
    * MCP 도구가 파일을 열라고 했다. `path` 는 그 프로젝트 루트 기준 상대경로다.
    *

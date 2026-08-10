@@ -90,6 +90,14 @@ export const zh: Record<string, string> = {
   // 터미널
   '[claude exited — exit {0}] · Press Enter to start a new session':
     '[claude 已退出 —— exit {0}] · 按 Enter 开始新会话',
+  '[shell exited — exit {0}] · Press Enter to start a new session':
+    '[shell 已退出 —— exit {0}] · 按 Enter 开始新会话',
+
+  // 셸 드로어
+  Shell: '终端',
+  '⌘↑ back to the main pane': '⌘↑ 返回主区域',
+  'Close the shell drawer': '收起终端面板',
+  'Resize the shell drawer': '调整终端面板高度',
 
   // 앱 전체 (사이드바·탭·깃·검색·파일·메뉴)
   'Version {0} is available — you can install it from Settings (⌘,)': '新版本 {0} 已发布 —— 可在设置（⌘,）中安装',

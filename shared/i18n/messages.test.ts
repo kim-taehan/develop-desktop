@@ -84,6 +84,20 @@ describe('사전 정합', () => {
     }
   })
 
+  // 한 사전의 블록을 다른 사전에 통째로 붙여 넣는 실수는 컴파일도 되고 키도 맞는다 —
+  // 남는 자국은 글자뿐이다. ko 에 한자만, zh 에 한글만 있는 값은 옮겨온 자리다.
+  it('사전에 다른 언어의 글자가 섞이지 않는다', () => {
+    const hangul = /[가-힣]/
+    const hanzi = /[一-鿿]/
+
+    for (const [key, value] of Object.entries(ko)) {
+      expect(hanzi.test(value) && !hangul.test(value), key).toBe(false)
+    }
+    for (const [key, value] of Object.entries(zh)) {
+      expect(hangul.test(value) && !hanzi.test(value), key).toBe(false)
+    }
+  })
+
   it('번역이 빈 문자열인 키는 없다', () => {
     for (const [key, value] of [...Object.entries(ko), ...Object.entries(zh)]) {
       expect(value, key).not.toBe('')

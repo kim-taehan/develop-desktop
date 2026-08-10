@@ -7,7 +7,7 @@ import { McpServer } from '../mcp/server'
 import { registerViewIpc, type ViewStore } from './view'
 import type { ProjectRegistry } from '../projects/registry'
 import type { ActivityWatch } from '../pty/activity'
-import type { CliTerminal } from '../pty/terminal'
+import type { PtySession } from '../pty/session'
 import { registerFileIpc } from './files'
 import { registerInspectIpc } from './inspect'
 import { registerProjectIpc } from './projects'
@@ -39,7 +39,8 @@ export function registerIpc(
   getWindow: () => BrowserWindow | null,
   registry: ProjectRegistry,
 ): IpcHandle {
-  const terminals = new Map<string, CliTerminal>()
+  // 키는 keyOf(projectId, kind) — 프로젝트 하나가 CLI 와 셸 둘을 쥔다
+  const terminals = new Map<string, PtySession>()
   const watchers = new Map<string, ProjectWatcher>()
   const activity = new Map<string, ActivityWatch>()
   /** 프로젝트마다 무엇을 보고 있는지. 주인은 렌더러고 여기는 받아 두는 자리다. */

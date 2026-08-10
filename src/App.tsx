@@ -10,6 +10,7 @@ import { SettingsDialog } from './components/SettingsDialog'
 import { ToastStack } from './components/ToastStack'
 import { imageExtOf, promptTextOf } from './state/dropText'
 import { shortcutOf } from './state/shortcuts'
+import { useShellDrawer } from './state/useShellDrawer'
 import { useSidebarWidth } from './state/useSidebarWidth'
 import { useTheme } from './state/useTheme'
 import { useLang } from './state/useLang'
@@ -62,6 +63,7 @@ export function App(): React.ReactElement {
   // 어느 프로젝트가 일하는 중인지. 메인이 출력 흐름을 보고 알려준다.
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
   const sidebar = useSidebarWidth()
+  const drawer = useShellDrawer()
   const theme = useTheme()
   // 언어를 바꾸면 여기서부터 다시 그려지고, 그 렌더 패스의 t() 가 새 언어를 읽는다
   const lang = useLang()
@@ -137,6 +139,19 @@ export function App(): React.ReactElement {
         return
       }
 
+      // 셸 칸도 같은 이유로 여기서 받는다. ⌘↓ 는 접혀 있으면 펴면서 내려간다 —
+      // 그래서 여는 키가 따로 없다.
+      if (shortcut.kind === 'drawer-focus') {
+        event.preventDefault()
+        drawer.goDown()
+        return
+      }
+      if (shortcut.kind === 'main-focus') {
+        event.preventDefault()
+        drawer.goUp()
+        return
+      }
+
       const current = open.findIndex((project) => project.id === state.activeId)
       const target =
         shortcut.kind === 'project-at'
@@ -154,7 +169,7 @@ export function App(): React.ReactElement {
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [open, state.activeId, sidebar])
+  }, [open, state.activeId, sidebar, drawer])
 
   // 창 어디에 떨어뜨리거나 붙여넣어도 보고 있는 프로젝트의 프롬프트로 간다.
   // 대화상자가 떠 있으면 받지 않는다 — 가려진 터미널로 보낼 일이 아니다.
@@ -164,7 +179,8 @@ export function App(): React.ReactElement {
 
     const insert = (paths: readonly string[]): void => {
       const text = promptTextOf(paths.filter((path) => path !== ''))
-      if (text !== '') window.dev.sendInput(projectId, text)
+      // 끌어다 놓은 경로는 claude 에게 준다 — 셸에 파일 이름만 떨어뜨릴 일은 없다
+      if (text !== '') window.dev.sendInput(projectId, 'cli', text)
     }
 
     // 막지 않으면 drop 이 오지 않는다 (브라우저 기본값은 "받지 않음")
@@ -228,6 +244,7 @@ export function App(): React.ReactElement {
             project={project}
             active={project.id === state.activeId}
             sidebar={sidebar}
+            drawer={drawer}
             theme={theme.choice}
             toasts={toasts}
           />
@@ -242,7 +259,9 @@ export function App(): React.ReactElement {
           busy={busy}
           onSend={(projectIds, text) => {
             // 각 pty 는 독립이라 한 번씩 보내면 된다. `\r` 이 CLI 의 전송 키다.
-            for (const projectId of projectIds) window.dev.sendInput(projectId, `${text}\r`)
+            for (const projectId of projectIds) {
+              window.dev.sendInput(projectId, 'cli', `${text}\r`)
+            }
             // 보낸 곳 대부분이 안 보는 탭이다 — 몇 군데 갔는지는 여기서만 알 수 있다
             toasts.show(tf('Sent to {0} projects', projectIds.length))
           }}

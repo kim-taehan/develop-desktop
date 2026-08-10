@@ -2458,3 +2458,83 @@ body {
   background: var(--hover);
   color: var(--text);
 }
+
+/* ── 셸 드로어 (본문 밑에서 로그를 지켜보는 칸) ───────────
+   접혀도 자리를 비우는 것이지 내리는 것이 아니다 (.pane--off) — 내리면 셸이 죽고
+   흘러간 출력이 사라진다. 높이는 인라인 style 로 온다 (useShellDrawer). */
+
+.drawer {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-height: 0;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+/* 손잡이는 띠 위에 겹쳐 세운다 — 칸 안에 자리를 차지하면 낮은 높이에서
+   로그 한 줄을 더 밀어낸다 */
+.drawer__grip {
+  position: relative;
+  height: 9px;
+  margin-top: -5px;
+  margin-bottom: -4px;
+  z-index: 5;
+  cursor: row-resize;
+}
+
+.drawer__grip:hover::after,
+.drawer__grip--on::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--accent);
+}
+
+.drawer__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 3px 6px 3px 10px;
+}
+
+.drawer__title {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 키로만 쓰는 칸이라 돌아가는 길을 적어 둔다 — 눌러 볼 곳이 없으면 갇힌 것처럼 보인다 */
+.drawer__hint {
+  flex: 1;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.drawer__close {
+  flex: none;
+  padding: 1px 7px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.drawer__close:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.drawer__body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 0 4px 6px;
+}

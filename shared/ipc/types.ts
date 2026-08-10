@@ -2,6 +2,15 @@ import type { CliKind } from '../cli'
 import type { GitState } from '../git/state'
 import type { DesktopState } from '../projects/record'
 
+/**
+ * 프로젝트 하나가 쥐는 pty 두 종류.
+ *
+ * `'cli'` 는 고른 CLI(claude 등), `'shell'` 은 로그를 지켜보는 셸이다. 렌더러는
+ * 이 값을 projectId 와 **따로** 넘긴다 — 둘을 합친 키는 메인 안에서만 만든다.
+ * 합치는 규칙이 두 프로세스에 걸치면 한쪽만 바뀌었을 때 조용히 어긋난다.
+ */
+export type PtyKind = 'cli' | 'shell'
+
 /** 파일 트리의 한 항목. `path` 는 프로젝트 루트 기준 상대경로다. */
 export interface FileEntry {
   name: string
@@ -140,6 +149,10 @@ export interface UiPrefs {
   sidebarWidth: string
   /** 접혀 있으면 '1' */
   sidebarCollapsed: string
+  /** 셸 드로어가 펴져 있으면 '1' */
+  shellDrawerOpen: string
+  /** 셸 드로어 높이(픽셀). 접혀 있어도 기억한다 — 0 으로 저장하면 돌아갈 자리를 잃는다. */
+  shellDrawerHeight: string
 }
 
 /**
@@ -249,23 +262,27 @@ export interface DevBridge {
   gitDiff(projectId: string, path: string, untracked: boolean): Promise<DiffResult>
 
   /**
-   * 그 프로젝트에서 고른 CLI 를 띄운다. 이미 떠 있으면 새로 시작한다.
+   * 그 프로젝트에서 고른 CLI(`'cli'`) 나 로그용 셸(`'shell'`) 을 띄운다.
+   * 이미 떠 있으면 새로 시작한다.
    * 못 띄운 사유를 돌려준다(실행 파일 없음 등). null 이면 떴다는 뜻이다.
    */
   startTerminal(
     projectId: string,
+    kind: PtyKind,
     cols: number,
     rows: number,
-    /** 이어서 열 claude 세션 id. 주면 그 대화로 시작한다. */
+    /** 이어서 열 claude 세션 id. 주면 그 대화로 시작한다. **`'cli'` 에서만 쓴다.** */
     resumeId?: string,
   ): Promise<string | null>
-  sendInput(projectId: string, data: string): void
-  resize(projectId: string, cols: number, rows: number): void
-  onData(listener: (projectId: string, chunk: string) => void): () => void
-  onExit(listener: (projectId: string, code: number) => void): () => void
+  sendInput(projectId: string, kind: PtyKind, data: string): void
+  resize(projectId: string, kind: PtyKind, cols: number, rows: number): void
+  onData(listener: (projectId: string, kind: PtyKind, chunk: string) => void): () => void
+  onExit(listener: (projectId: string, kind: PtyKind, code: number) => void): () => void
   /**
    * 그 터미널이 일하는 중인지. 출력이 흐르는지로만 보는 **근사치**다 —
    * 출력 없이 오래 생각하는 구간은 대기로 온다.
+   *
+   * **`'cli'` 에서만 온다.** 셸이 바쁜 것은 알릴 일이 아니라 kind 를 싣지 않는다.
    */
   onActivity(listener: (projectId: string, busy: boolean) => void): () => void
 }

@@ -16,7 +16,14 @@ import type { UiPrefs } from '../../shared/ipc/types'
 // 읽기·쓰기 실패는 치명적이지 않다. 기본 테마·한국어로 뜨면 그만이다.
 
 /** 아직 고른 적이 없으면 빈 문자열이다 — 렌더러가 기본값으로 받는다. */
-export const EMPTY_UI_PREFS: UiPrefs = { theme: '', lang: '', sidebarWidth: '', sidebarCollapsed: '' }
+export const EMPTY_UI_PREFS: UiPrefs = {
+  theme: '',
+  lang: '',
+  sidebarWidth: '',
+  sidebarCollapsed: '',
+  shellDrawerOpen: '',
+  shellDrawerHeight: '',
+}
 
 export function uiPrefsPath(userDataDir: string): string {
   return join(userDataDir, 'ui.json')
@@ -92,6 +99,8 @@ function normalize(parsed: unknown): UiPrefs {
     lang: toText(source['lang']),
     sidebarWidth: toText(source['sidebarWidth']),
     sidebarCollapsed: toText(source['sidebarCollapsed']),
+    shellDrawerOpen: toText(source['shellDrawerOpen']),
+    shellDrawerHeight: toText(source['shellDrawerHeight']),
   }
 }
 

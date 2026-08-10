@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
-// 테마 선택. 고른 값은 localStorage 에 남겨 다음 실행에도 유지한다.
+// 테마 선택. 고른 값은 메인이 ui.json 에 남긴다 — localStorage 가 아닌 이유는
+// electron/ui/prefs.ts 에 적어 두었다 (file:// 오리진은 디스크에 안 쓰인다).
 //
 // 팔레트는 davis-code-desktop 에서 가져왔다 (순수 자산이라 다시 만들 이유가 없다).
 // **운영체제를 따라가는 '시스템' 은 두지 않는다** — 고른 대로만 보인다.
@@ -21,8 +22,6 @@ export type Theme = (typeof THEMES)[number]
 
 const DEFAULT_THEME: Theme = 'dark'
 
-const STORAGE_KEY = 'develop.theme'
-
 export interface ThemeState {
   choice: Theme
   setChoice: (choice: Theme) => void
@@ -38,11 +37,7 @@ export function useTheme(): ThemeState {
 
   const setChoice = useCallback((next: Theme) => {
     setChoiceState(next)
-    try {
-      localStorage.setItem(STORAGE_KEY, next)
-    } catch {
-      // 저장에 실패해도 이번 세션은 정상 동작한다
-    }
+    window.dev.setUiPref('theme', next)
   }, [])
 
   return { choice, setChoice }
@@ -64,33 +59,30 @@ export const THEME_SWATCH: Record<Theme, { bg: string; fg: string; accent: strin
 
 /** 한 줄 설명. 이름만으로는 무엇이 다른지 알 수 없다. */
 export const THEME_DESC: Record<Theme, string> = {
-  dark: '기본값. 푸른 기가 도는 다크',
-  paper: '순백 배경. 밝은 곳에서 또렷합니다',
-  ivory: '따뜻한 아이보리 + 틸 강조. 눈 피로가 적습니다',
-  dracula: '보라 강조의 개성파 다크',
-  graphite: '채도를 누른 차분한 그레이 톤 다크',
-  nord: '북유럽풍 블루그레이 다크 (Nord)',
-  slate: '쿨 그레이 라이트. 그라파이트의 밝은 짝',
-  solarized: '청록 배경의 고전 솔라라이즈드 다크',
+  dark: 'Default. A dark theme with a blue cast',
+  paper: 'Pure white background. Crisp in bright rooms',
+  ivory: 'Warm ivory with teal accents. Easy on the eyes',
+  dracula: 'A bold dark theme with purple accents',
+  graphite: 'A calm gray-toned dark with muted saturation',
+  nord: 'Arctic blue-gray dark (Nord)',
+  slate: 'Cool gray light — the bright counterpart of Graphite',
+  solarized: 'The classic Solarized dark on a deep teal background',
 }
 
 export const THEME_LABEL: Record<Theme, string> = {
-  dark: '다크',
-  paper: '페이퍼 화이트',
-  ivory: '웜 아이보리',
-  dracula: '드라큘라',
-  graphite: '그라파이트',
-  nord: '노르드',
-  slate: '슬레이트',
-  solarized: '솔라라이즈드 다크',
+  dark: 'Dark',
+  paper: 'Paper white',
+  ivory: 'Warm ivory',
+  dracula: 'Dracula',
+  graphite: 'Graphite',
+  nord: 'Nord',
+  slate: 'Slate',
+  solarized: 'Solarized dark',
 }
 
+/** 모르는 값은 기본값으로 돌린다 — ui.json 은 손으로 고칠 수 있는 파일이다. */
 function readStored(): Theme {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored !== null && (THEMES as readonly string[]).includes(stored)) return stored as Theme
-  } catch {
-    // localStorage 를 못 쓰는 환경이면 기본값을 쓴다
-  }
+  const stored = window.dev.uiPrefs.theme
+  if ((THEMES as readonly string[]).includes(stored)) return stored as Theme
   return DEFAULT_THEME
 }

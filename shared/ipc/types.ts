@@ -128,6 +128,21 @@ export interface FileListResult {
 }
 
 /**
+ * 이 컴퓨터의 화면 취향. 메인이 ui.json 에 들고 있다.
+ *
+ * 값은 검사하지 않은 문자열이다 — 아는 테마·언어인지는 렌더러가 가린다.
+ * 고른 적이 없으면 빈 문자열이고, 그때는 각 훅의 기본값이 선다.
+ */
+export interface UiPrefs {
+  theme: string
+  lang: string
+  /** 사이드바 폭(픽셀). 숫자도 문자열로 나른다 — 메인은 해석하지 않는다. */
+  sidebarWidth: string
+  /** 접혀 있으면 '1' */
+  sidebarCollapsed: string
+}
+
+/**
  * preload 가 렌더러에 노출하는 브리지.
  *
  * 프로젝트 상태를 바꾸는 것들은 결과를 onState 로만 알린다 — 두 길로 오면
@@ -152,6 +167,14 @@ export interface DevBridge {
   setSkipPermissions(enabled: boolean): void
   /** 끄면 듣던 포트도 닫힌다. 다음에 시작하는 터미널부터 도구가 붙는다. */
   setMcpEnabled(enabled: boolean): void
+  /**
+   * 지난번에 고른 테마·언어. **함수가 아니라 값이다** — preload 가 창이 뜨기 전에
+   * 한 번 받아 둔다. 첫 렌더가 이것을 그대로 읽어야 기본 테마·한국어가 한 번
+   * 번쩍이고 바뀌는 일이 없다.
+   */
+  uiPrefs: UiPrefs
+  /** 한 칸만 바꾼다. 메인이 나머지를 그대로 두고 ui.json 에 쓴다. */
+  setUiPref(key: keyof UiPrefs, value: string): void
   /**
    * MCP 도구가 파일을 열라고 했다. `path` 는 그 프로젝트 루트 기준 상대경로다.
    *

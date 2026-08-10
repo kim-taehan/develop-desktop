@@ -7,6 +7,7 @@ import type {
   FileEntry,
   FileListResult,
   HistoryEntry,
+  PtyKind,
   ReadFileResult,
   SearchResult,
   UiPrefs,
@@ -116,21 +117,29 @@ const bridge: DevBridge = {
   gitState: (projectId) => ipcRenderer.invoke(IPC.gitState, projectId) as Promise<GitState>,
   gitDiff: (projectId, path, untracked) =>
     ipcRenderer.invoke(IPC.gitDiff, projectId, path, untracked) as Promise<DiffResult>,
-  startTerminal: (projectId, cols, rows, resumeId) =>
-    ipcRenderer.invoke(IPC.termStart, projectId, cols, rows, resumeId) as Promise<string | null>,
-  sendInput: (projectId, data) => ipcRenderer.send(IPC.termInput, projectId, data),
-  resize: (projectId, cols, rows) => ipcRenderer.send(IPC.termResize, projectId, cols, rows),
+  startTerminal: (projectId, kind, cols, rows, resumeId) =>
+    ipcRenderer.invoke(
+      IPC.termStart,
+      projectId,
+      kind,
+      cols,
+      rows,
+      resumeId,
+    ) as Promise<string | null>,
+  sendInput: (projectId, kind, data) => ipcRenderer.send(IPC.termInput, projectId, kind, data),
+  resize: (projectId, kind, cols, rows) =>
+    ipcRenderer.send(IPC.termResize, projectId, kind, cols, rows),
   onData: (listener) => {
-    const handler = (_event: unknown, projectId: string, chunk: string): void =>
-      listener(projectId, chunk)
+    const handler = (_event: unknown, projectId: string, kind: PtyKind, chunk: string): void =>
+      listener(projectId, kind, chunk)
     ipcRenderer.on(IPC.termData, handler)
     return () => {
       ipcRenderer.off(IPC.termData, handler)
     }
   },
   onExit: (listener) => {
-    const handler = (_event: unknown, projectId: string, code: number): void =>
-      listener(projectId, code)
+    const handler = (_event: unknown, projectId: string, kind: PtyKind, code: number): void =>
+      listener(projectId, kind, code)
     ipcRenderer.on(IPC.termExit, handler)
     return () => {
       ipcRenderer.off(IPC.termExit, handler)

@@ -50,21 +50,52 @@ describe('shortcutOf — 프로젝트 이동 (⌘)', () => {
     expect(shortcutOf(key('ArrowLeft', { meta: true }))).toEqual({ kind: 'project-prev' })
   })
 
+  // ⇧ 를 안 보던 시절에는 ⌘⇧→ 도 프로젝트를 넘겼다. 그 자리는 본문 탭이 가져갔다.
+  it('⇧ 가 섞이면 프로젝트가 아니다', () => {
+    expect(shortcutOf(key('ArrowRight', { meta: true, shift: true })))
+      .not.toEqual({ kind: 'project-next' })
+    expect(shortcutOf(key('ArrowLeft', { meta: true, shift: true })))
+      .not.toEqual({ kind: 'project-prev' })
+  })
+
   it('맨 화살표는 가져가지 않는다 — CLI 의 커서 이동이다', () => {
     expect(shortcutOf(key('ArrowRight'))).toBeNull()
     expect(shortcutOf(key('ArrowLeft'))).toBeNull()
   })
 })
 
-describe('shortcutOf — 본문 탭 이동 (⌃)', () => {
+describe('shortcutOf — 본문 탭 이동 (⌘⇧ · ⌃)', () => {
   it('⌃Tab · ⌃⇧Tab 은 파일 탭을 오간다', () => {
     expect(shortcutOf(key('Tab', { ctrl: true }))).toEqual({ kind: 'tab-next' })
     expect(shortcutOf(key('Tab', { ctrl: true, shift: true }))).toEqual({ kind: 'tab-prev' })
   })
 
+  it('⌘⇧→ · ⌘⇧← 도 같은 일을 한다 — 손이 화살표에 있을 때 쓴다', () => {
+    expect(shortcutOf(key('ArrowRight', { meta: true, shift: true }))).toEqual({ kind: 'tab-next' })
+    expect(shortcutOf(key('ArrowLeft', { meta: true, shift: true }))).toEqual({ kind: 'tab-prev' })
+  })
+
   it('맨 ⇧Tab 은 가져가지 않는다 — CLI 의 모드 전환이다', () => {
     expect(shortcutOf(key('Tab', { shift: true }))).toBeNull()
     expect(shortcutOf(key('Tab'))).toBeNull()
+  })
+})
+
+describe('shortcutOf — 층 사이 이동 (⌘↕)', () => {
+  it('⌘↓ 는 셸 드로어로, ⌘↑ 는 본문으로', () => {
+    expect(shortcutOf(key('ArrowDown', { meta: true }))).toEqual({ kind: 'drawer-focus' })
+    expect(shortcutOf(key('ArrowUp', { meta: true }))).toEqual({ kind: 'main-focus' })
+  })
+
+  // 높이 조절이 쓸 자리다. 지금 뭔가로 먹히면 나중에 되찾기 어렵다.
+  it('⌘⇧↕ 는 아직 비어 있다', () => {
+    expect(shortcutOf(key('ArrowDown', { meta: true, shift: true }))).toBeNull()
+    expect(shortcutOf(key('ArrowUp', { meta: true, shift: true }))).toBeNull()
+  })
+
+  it('맨 화살표는 가져가지 않는다 — CLI 의 히스토리 이동이다', () => {
+    expect(shortcutOf(key('ArrowDown'))).toBeNull()
+    expect(shortcutOf(key('ArrowUp'))).toBeNull()
   })
 })
 

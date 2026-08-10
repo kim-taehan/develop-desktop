@@ -38,9 +38,13 @@ electron/pty/shell.ts      (신규)  ShellTerminal extends PtySession — 로그
 ### 셸 경로 결정
 
 ```
-macOS · Linux :  $SHELL → /bin/zsh → /bin/sh,  로그인 셸(-l)로 띄운다
+macOS · Linux :  $SHELL → /bin/zsh,  로그인 셸(-l)로 띄운다
 Windows       :  %COMSPEC% → cmd.exe
 ```
+
+처음에는 `/bin/sh` 까지 3단으로 잡았다가 뺐다. 한 단을 더 두려면 존재 확인(`existsSync`)을
+끌어와야 하는데, 배포 대상이 mac·win 뿐이라 `$SHELL` 도 없고 `/bin/zsh` 도 없는 경우가
+일어나지 않는다.
 
 **로그인 셸이어야 한다.** 아니면 사용자의 프로필과 PATH 가 안 붙는다. 이 설계를 잡는 도중 실제로 `node` 가 PATH 에 없어 도구 하나가 죽었다 — 로그인 셸이 아니면 드로어에서 `npm run dev` 를 치는 순간 같은 일이 난다.
 
@@ -87,16 +91,39 @@ src/components/Terminal.tsx    (수정)  kind prop 추가. 나머지는 그대�
 src/components/ShellDrawer.tsx (신규)  손잡이 + 바 + Terminal(kind='shell')
 src/state/useShellDrawer.ts    (신규)  열림·높이 상태
 src/components/ProjectPane.tsx (수정)  본문 아래에 드로어를 붙인다
-src/state/shortcuts.ts         (수정)  { kind: 'shell-toggle' } — ⌃`
+src/state/shortcuts.ts         (수정)  drawer-focus · main-focus
 ```
 
-`⌃\`` 는 기존 단축키(`⌘P` `⌘⇧F` `⌘F` `⌘B` `⌘←→` `⌘1-9` `⌃Tab` `⌘⇧Enter`)와 겹치지 않는다.
+### 단축키 — 마우스를 쓰지 않는다
+
+처음에는 `⌃\`` 로 여닫으려 했으나 **철회했다.** `shortcuts.ts` 가 스스로 적어 둔 원칙에
+어긋난다 — ⌘ 조합은 xterm 이 pty 로 보내지 않아 죽어 있는 자리지만, **⌃ 조합은 진짜로
+CLI 에 간다.** 여는 키 하나를 위해 claude 에게서 키를 뺏을 이유가 없다.
+
+| 키 | 옮기는 것 |
+|---|---|
+| `⌘←` `⌘→` | 프로젝트 (기존) |
+| `⌘⇧←` `⌘⇧→` | 본문 탭 — `⌃Tab` 과 같은 일을 화살표로 |
+| `⌘↓` | 셸 칸으로 내려간다. **접혀 있으면 펴면서 간다** |
+| `⌘↑` | 본문으로 올라온다. **드로어는 열어 둔다** |
+
+좌우는 같은 층 안에서, 상하는 층 사이다. `⌘↓` 가 열기를 겸하므로 여는 키가 따로 없다.
+`⌘⇧↑↓` 는 높이 조절 몫으로 비워 두었고, 비어 있다는 것 자체를 테스트로 못박았다.
+
+`⌘⇧→` 는 전에 프로젝트 이동으로 먹히고 있었다 — 화살표 판정이 `shiftKey` 를 안 봤다.
+이제 갈라 받는다. **기존 동작이 바뀌는 유일한 지점이다.**
 
 ### 상태 저장
 
 `localStorage` 가 아니라 `window.dev.setUiPref` 로 `ui.json` 에 남긴다. 포장한 앱은 `file://` 오리진이라 localStorage 가 디스크에 안 쓰인다 (`electron/ui/prefs.ts` 참고). 테마·언어·사이드바 폭과 같은 레인이다.
 
+`UiPrefs` 에 `shellDrawerOpen`·`shellDrawerHeight` 두 칸이 는다 (`electron/ui/prefs.ts` 의 파서에도 함께).
+
 **열림 상태와 높이는 앱 전체가 하나를 공유한다.** 사이드바 폭이 그렇게 돼 있고 이유가 여기에도 그대로 적용된다 — 프로젝트마다 다르면 탭을 옮길 때마다 본문 높이가 튄다.
+
+포커스가 어디에 있는지(`'main' | 'drawer'`)도 같은 훅이 쥔다. 키로만 오가는 칸이라
+"지금 어디를 보고 있는가" 가 상태로 있어야 하고, 그 값이 위아래 두 `Terminal` 의
+`active` 를 가른다 — 안 그러면 내려간 뒤에도 위가 포커스를 도로 가져간다.
 
 ### 수명
 
@@ -152,8 +179,8 @@ xterm.onData → sendInput(projectId, 'shell', data) → Map 에서 꺼내 write
 | 새 테스트 | 못박는 것 |
 |---|---|
 | `electron/pty/shell.test.ts` | 셸 경로 결정 — `$SHELL` 있음 / 없음(→`/bin/zsh`) / 윈도우(`%COMSPEC%`) / 로그인 플래그 |
-| `src/state/shortcuts.test.ts` (추가) | `⌃\`` → `shell-toggle`, 그리고 기존 단축키가 안 바뀌었는지 |
-| `src/state/useShellDrawer.test.tsx` | 열기·접기·높이 clamp·`setUiPref` 가 mouseup 에서 한 번만 |
+| `src/state/shortcuts.test.ts` (추가) | `⌘↓`·`⌘↑`·`⌘⇧←→` 판정, `⌘⇧↕` 가 비어 있음, 기존 단축키 불변 |
+| `src/state/useShellDrawer.test.tsx` | 펴기·접기·높이 clamp·`⌘↑` 로 올라와도 열린 채·다음 실행에 남기 |
 
 ### 손으로 확인할 것
 
@@ -166,8 +193,11 @@ xterm.onData → sendInput(projectId, 'shell', data) → Map 에서 꺼내 write
 5. `@경로` 멘션·드래그 텍스트·브로드캐스트가 **셸이 아니라 claude 로** 가는가
 6. 드로어를 접었다 펴도 셸 출력이 깨지지 않는가
 7. 프로젝트를 닫으면 셸 프로세스도 사라지는가 (`ps` 로 확인)
+8. `⌘⇧→` 가 프로젝트가 아니라 본문 탭을 넘기는가
+9. 드로어에서 `npm run dev` 가 도는가 — 로그인 셸이 아니면 여기서 `command not found` 가 난다
 
 5번이 대표적인 회귀 지점이다. 호출부 셋에 `'cli'` 를 박는 걸 하나라도 빠뜨리면 멘션이 셸로 들어간다.
+다만 이 회귀는 타입체커가 잡았다 — 시그니처를 넓힌 순간 네 곳이 전부 컴파일 오류로 떴다.
 
 ## 범위 밖
 

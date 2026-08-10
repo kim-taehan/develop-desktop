@@ -2,7 +2,8 @@ import { BrowserWindow, dialog, ipcMain } from 'electron'
 import { IPC } from '../../shared/ipc/channels'
 import { toCliKind, type CliKind } from '../../shared/cli'
 import type { ProjectRegistry } from '../projects/registry'
-import type { CliTerminal } from '../pty/terminal'
+import type { PtySession } from '../pty/session'
+import { keyOf } from './terminal'
 import { t } from '../../shared/i18n/messages'
 
 // 프로젝트 목록과 설정을 **바꾸는** 핸들러들.
@@ -19,7 +20,8 @@ interface ProjectDeps {
   /** 이미 알린 프로젝트. 탭을 보거나 닫으면 지운다 — 알림 쪽과 함께 쓰는 자리다. */
   notified: Set<string>
   /** 닫을 때 그 프로젝트의 CLI 도 내린다 */
-  terminals: Map<string, CliTerminal>
+  /** 키는 keyOf(projectId, kind) 다 */
+  terminals: Map<string, PtySession>
   /** MCP 서버를 켜고 끈다 — 설정만 저장하면 포트가 열린 채로 남는다 */
   applyMcp: (enabled: boolean) => void
 }
@@ -100,8 +102,12 @@ export function registerProjectIpc({
   ipcMain.on(IPC.closeProject, (_event, projectId: unknown) => {
     if (typeof projectId !== 'string') return
     notified.delete(projectId)
-    terminals.get(projectId)?.dispose()
-    terminals.delete(projectId)
+    // 프로젝트 하나가 pty 를 둘 쥔다 — 한쪽만 정리하면 닫은 프로젝트의 셸이 살아남는다
+    for (const kind of ['cli', 'shell'] as const) {
+      const key = keyOf(projectId, kind)
+      terminals.get(key)?.dispose()
+      terminals.delete(key)
+    }
     registry.close(projectId)
     // 감시는 pushState 안의 syncWatchers 가 닫는다 — 닫는 자리가 둘이면 어긋난다
     pushState()

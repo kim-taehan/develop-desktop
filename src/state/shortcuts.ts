@@ -12,8 +12,11 @@
 // 우리가 쓰는 것은 뺏는 것이 아니라 죽어 있던 자리를 쓰는 것이다. ⌃ 조합은 다르다 —
 // 그건 진짜로 CLI 에 간다.
 
-// 이동 단축키는 두 축으로 나눈다: **⌘ 는 바깥(프로젝트), ⌃ 는 안쪽(파일 탭)**.
+// 이동 단축키는 층으로 나눈다: **⌘ 는 바깥(프로젝트), ⌘⇧ 와 ⌃ 는 안쪽(파일 탭)**.
 // 화면의 층과 같은 순서라 어느 것이 무엇을 옮기는지 외울 것이 없다.
+//
+// 같은 일을 두 손으로 할 수 있게 둔다 — 화살표(⌘⇧←→)와 Tab(⌃Tab) 둘 다 본문 탭을
+// 옮긴다. 손이 이미 어디에 있느냐에 따라 가까운 쪽을 쓰면 된다.
 
 export type Shortcut =
   | { kind: 'files' }
@@ -30,6 +33,10 @@ export type Shortcut =
   | { kind: 'terminal-find' }
   /** 사이드바를 접었다 편다 */
   | { kind: 'sidebar-toggle' }
+  /** ⌘↓ — 아래 셸 드로어로 내려간다. 닫혀 있으면 열면서 간다. */
+  | { kind: 'drawer-focus' }
+  /** ⌘↑ — 본문으로 올라온다. **드로어는 열어 둔다** — 로그를 보며 치는 것이 이 기능이다. */
+  | { kind: 'main-focus' }
 
 /**
  * 이 키가 창 단축키인가. 아니면 null.
@@ -66,9 +73,22 @@ export function shortcutOf(event: KeyboardEvent): Shortcut | null {
   // ⌘B — 사이드바 접기. 좁은 화면에서 터미널을 넓게 쓰는 유일한 방법이다.
   if (key === 'b' && !event.shiftKey) return { kind: 'sidebar-toggle' }
 
-  // ⌘→ · ⌘← — 프로젝트를 오간다
-  if (key === 'arrowright') return { kind: 'project-next' }
-  if (key === 'arrowleft') return { kind: 'project-prev' }
+  // ⌘→ · ⌘← — 프로젝트를 오간다. ⇧ 가 섞이면 한 층 안쪽인 본문 탭 몫이다.
+  //
+  // **여기서 ⇧ 를 보기 시작했다.** 전에는 안 봐서 ⌘⇧→ 도 프로젝트를 넘겼다 —
+  // 그 자리를 탭 이동에 내주었으므로 이제는 갈라 받는다.
+  if (key === 'arrowright') {
+    return event.shiftKey ? { kind: 'tab-next' } : { kind: 'project-next' }
+  }
+  if (key === 'arrowleft') {
+    return event.shiftKey ? { kind: 'tab-prev' } : { kind: 'project-prev' }
+  }
+
+  // ⌘↓ · ⌘↑ — 층 사이를 오간다 (본문 ↕ 셸 드로어).
+  //
+  // 좌우가 같은 층 안이면 상하는 층 사이다. ⇧ 조합은 비워 둔다 — 높이 조절 몫이다.
+  if (!event.shiftKey && key === 'arrowdown') return { kind: 'drawer-focus' }
+  if (!event.shiftKey && key === 'arrowup') return { kind: 'main-focus' }
 
   // ⌘1..⌘9 — 프로젝트 자리로 바로 간다
   if (!event.shiftKey && key >= '1' && key <= '9') {

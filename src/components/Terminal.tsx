@@ -4,6 +4,7 @@ import { SearchAddon } from '@xterm/addon-search'
 import { Terminal as Xterm } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import { shortcutOf } from '../state/shortcuts'
+import type { PtyKind } from '../../shared/ipc/types'
 import { tf } from '../../shared/i18n/messages'
 import type { Theme } from '../state/useTheme'
 import { TerminalFind } from './TerminalFind'
@@ -11,6 +12,8 @@ import { TerminalFind } from './TerminalFind'
 interface Props {
   /** 어느 프로젝트의 터미널인지. 프로젝트마다 pty 가 따로 있다. */
   projectId: string
+  /** 고른 CLI 인지 로그를 보는 셸인지. 프로젝트 하나가 둘을 쥔다. */
+  kind: PtyKind
   /** 보고 있는 탭인지 — 탭을 바꾸면 바로 타이핑할 수 있어야 한다. */
   active: boolean
   /** 이어서 열 claude 세션 id. 바뀌면 부르는 쪽이 이 컴포넌트를 다시 세운다. */
@@ -40,7 +43,7 @@ function terminalColors(): { background: string; foreground: string } {
   return { background: pick('--bg', '#16181d'), foreground: pick('--text', '#e6e8ec') }
 }
 
-export function Terminal({ projectId, active, resumeId, theme }: Props): React.ReactElement {
+export function Terminal({ projectId, kind, active, resumeId, theme }: Props): React.ReactElement {
   const hostRef = useRef<HTMLDivElement>(null)
   const xtermRef = useRef<Xterm | null>(null)
   const searchRef = useRef<SearchAddon | null>(null)
@@ -82,14 +85,14 @@ export function Terminal({ projectId, active, resumeId, theme }: Props): React.R
       const size = fit.proposeDimensions()
       if (size === undefined || Number.isNaN(size.cols) || size.cols < MIN_COLS) return
       xterm.resize(size.cols, size.rows)
-      window.dev.resize(projectId, size.cols, size.rows)
+      window.dev.resize(projectId, kind, size.cols, size.rows)
     }
 
     applyFit()
 
-    // 터미널이 여럿이므로 내 것만 골라 쓴다
-    const offData = window.dev.onData((id, chunk) => {
-      if (id === projectId) xterm.write(chunk)
+    // 터미널이 여럿이므로 내 것만 골라 쓴다 — 프로젝트가 같아도 CLI 와 셸은 다른 pty 다
+    const offData = window.dev.onData((id, from, chunk) => {
+      if (id === projectId && from === kind) xterm.write(chunk)
     })
 
     /**
@@ -102,31 +105,37 @@ export function Terminal({ projectId, active, resumeId, theme }: Props): React.R
     // 못 뜬 것도 죽은 것과 같이 친다 — Enter 로 다시 해 볼 수 있어야 한다.
     const start = (resume?: string): void => {
       dead = false
-      void window.dev.startTerminal(projectId, xterm.cols, xterm.rows, resume).then((failure) => {
-        if (failure === null) return
-        xterm.writeln(`\x1b[31m${failure}\x1b[0m`)
-        dead = true
-      })
+      void window.dev
+        .startTerminal(projectId, kind, xterm.cols, xterm.rows, resume)
+        .then((failure) => {
+          if (failure === null) return
+          xterm.writeln(`\x1b[31m${failure}\x1b[0m`)
+          dead = true
+        })
     }
 
-    const offExit = window.dev.onExit((id, code) => {
-      if (id !== projectId) return
+    const offExit = window.dev.onExit((id, from, code) => {
+      if (id !== projectId || from !== kind) return
       dead = true
-      xterm.writeln(
-        `\r\n\x1b[90m${tf('[claude exited — exit {0}] · Press Enter to start a new session', code)}\x1b[0m`,
-      )
+      // 무엇이 죽었는지 그대로 적는다 — 셸이 죽었는데 claude 가 죽었다고 하면
+      // 멀쩡한 claude 를 되살리려 들게 된다.
+      const note =
+        kind === 'shell'
+          ? tf('[shell exited — exit {0}] · Press Enter to start a new session', code)
+          : tf('[claude exited — exit {0}] · Press Enter to start a new session', code)
+      xterm.writeln(`\r\n\x1b[90m${note}\x1b[0m`)
     })
 
     xterm.onData((data) => {
       if (!dead) {
-        window.dev.sendInput(projectId, data)
+        window.dev.sendInput(projectId, kind, data)
         return
       }
       // 죽은 뒤의 입력은 갈 곳이 없다. Enter 만 받아 새로 띄운다.
       //
       // **이어 열지 않는다(resumeId 를 안 준다)** — 여기까지 온 흔한 이유가 확인
       // 프롬프트를 거절해 시작조차 못 한 것이라, 이어 열 세션이 아예 없다. 없는 것을
-      // 되살리려 들면 같은 자리에서 또 죽는다.
+      // 되살리려 들면 같은 자리에서 또 죽는다. (셸에는 이어 열 것 자체가 없다.)
       if (data !== '\r') return
       xterm.writeln('')
       start()
@@ -147,7 +156,7 @@ export function Terminal({ projectId, active, resumeId, theme }: Props): React.R
       xtermRef.current = null
       searchRef.current = null
     }
-  }, [projectId, resumeId])
+  }, [projectId, kind, resumeId])
 
   // 테마를 바꿔도 터미널은 다시 세우지 않는다 — 세우면 claude 세션이 끊긴다.
   // 색만 갈아 끼운다. data-theme 이 이미 바뀐 뒤라 CSS 에서 새 값이 읽힌다.

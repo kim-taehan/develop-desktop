@@ -91,6 +91,14 @@ export const ko: Record<string, string> = {
   // 터미널
   '[claude exited — exit {0}] · Press Enter to start a new session':
     '[claude 종료 — exit {0}] · Enter 를 누르면 새로 시작합니다',
+  '[shell exited — exit {0}] · Press Enter to start a new session':
+    '[셸 종료 — exit {0}] · Enter 를 누르면 새로 시작합니다',
+
+  // 셸 드로어
+  Shell: '셸',
+  '⌘↑ back to the main pane': '⌘↑ 본문으로',
+  'Close the shell drawer': '셸 칸 접기',
+  'Resize the shell drawer': '셸 칸 높이 조절',
 
   // 앱 전체 (사이드바·탭·깃·검색·파일·메뉴)
   'Version {0} is available — you can install it from Settings (⌘,)':

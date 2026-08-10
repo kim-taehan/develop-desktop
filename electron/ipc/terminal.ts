@@ -4,15 +4,32 @@ import type { ProjectRegistry } from '../projects/registry'
 import type { McpAddress } from '../mcp/server'
 import { ActivityWatch } from '../pty/activity'
 import { launchArgs } from '../pty/args'
+import type { PtySession } from '../pty/session'
+import { ShellTerminal } from '../pty/shell'
 import { CliTerminal } from '../pty/terminal'
+import type { PtyKind } from '../../shared/ipc/types'
 import { t } from '../../shared/i18n/messages'
 
-// 프로젝트별 CLI 터미널의 **수명**을 쥐는 자리.
+/**
+ * pty 하나를 가리키는 키. **메인 안에서만 쓴다.**
+ *
+ * 렌더러가 이 문자열을 만들지 않게 한다 — 규칙이 두 프로세스에 걸치면 한쪽만
+ * 바뀌었을 때 조용히 어긋난다.
+ */
+export function keyOf(projectId: string, kind: PtyKind): string {
+  return `${projectId}:${kind}`
+}
+
+// 프로젝트별 터미널의 **수명**을 쥐는 자리.
 //
 // pty 하나에 감시자 하나가 짝으로 붙고, 죽은 pty 의 뒤늦은 data·exit 가 새 pty 것처럼
 // 새지 않도록 "지금 내 차례인가" 를 세 콜백에서 확인한다. 완료 알림도 여기 함께 둔다 —
 // 알림을 낼지 말지는 그 감시자가 방금 본 것으로 정해지므로, 떼어 놓으면 판단에 쓰는
 // 상태(activity·notified)만 두 파일에 걸쳐 흩어지고 짝은 그대로 남는다.
+//
+// 프로젝트 하나가 pty 를 둘 쥔다: 고른 CLI 와 로그를 보는 셸. **합치는 키는 여기서만
+// 만든다** — 렌더러는 projectId 와 kind 를 따로 넘긴다. 감시자와 완료 알림은 CLI 에만
+// 붙는다. 셸이 바쁜 것은 알릴 일이 아니다.
 
 interface TerminalDeps {
   getWindow: () => BrowserWindow | null
@@ -21,7 +38,9 @@ interface TerminalDeps {
   pushState: () => void
   /** 이미 알린 프로젝트. 그 탭을 한 번 보면 프로젝트 쪽 핸들러가 지운다. */
   notified: Set<string>
-  terminals: Map<string, CliTerminal>
+  /** 키는 keyOf(projectId, kind) 다 — projectId 하나로 찾으면 안 된다 */
+  terminals: Map<string, PtySession>
+  /** CLI 에만 붙는다. 키는 projectId 그대로다. */
   activity: Map<string, ActivityWatch>
   /** MCP 서버 주소. 설정이 꺼져 있으면 null 이다. */
   mcpAddress: () => McpAddress | null
@@ -92,17 +111,47 @@ export function registerTerminalIpc({
     (
       _event,
       projectId: unknown,
+      kind: unknown,
       cols: unknown,
       rows: unknown,
       resumeId: unknown,
     ): string | null => {
       if (typeof projectId !== 'string') return null
+      if (kind !== 'cli' && kind !== 'shell') return null
       const path = registry.pathOf(projectId)
-      const cli = registry.cliOf(projectId)
-      if (path === undefined || cli === undefined) return null
+      if (path === undefined) return null
 
-      terminals.get(projectId)?.dispose()
-      terminals.delete(projectId)
+      const key = keyOf(projectId, kind)
+      const width = typeof cols === 'number' ? cols : 80
+      const height = typeof rows === 'number' ? rows : 24
+
+      terminals.get(key)?.dispose()
+      terminals.delete(key)
+
+      // 셸은 붙는 것이 없다 — 감시자도 완료 알림도 이어 열 대화도 CLI 것이다.
+      if (kind === 'shell') {
+        try {
+          const shell: PtySession = new ShellTerminal(path, width, height, {
+            onData: (chunk) => {
+              if (terminals.get(key) !== shell) return
+              send(IPC.termData, projectId, kind, chunk)
+            },
+            onExit: (code) => {
+              if (terminals.get(key) !== shell) return
+              terminals.delete(key)
+              send(IPC.termExit, projectId, kind, code)
+            },
+          })
+          terminals.set(key, shell)
+          return null
+        } catch (error) {
+          return error instanceof Error ? error.message : String(error)
+        }
+      }
+
+      const cli = registry.cliOf(projectId)
+      if (cli === undefined) return null
+
       activity.get(projectId)?.dispose()
 
       // 이 터미널이 일하는 중인지 본다. 화면의 점과 완료 알림에만 쓴다.
@@ -131,28 +180,21 @@ export function registerTerminalIpc({
           mcp: address === null ? undefined : { ...address, projectId },
         })
 
-        const started: CliTerminal = new CliTerminal(
-          cli,
-          path,
-          typeof cols === 'number' ? cols : 80,
-          typeof rows === 'number' ? rows : 24,
-          args,
-          {
-            onData: (chunk) => {
-              if (terminals.get(projectId) !== started) return
-              watch.saw(chunk)
-              send(IPC.termData, projectId, chunk)
-            },
-            onExit: (code) => {
-              if (terminals.get(projectId) !== started) return
-              terminals.delete(projectId)
-              watch.dispose()
-              send(IPC.termActivity, projectId, false)
-              send(IPC.termExit, projectId, code)
-            },
+        const started: CliTerminal = new CliTerminal(cli, path, width, height, args, {
+          onData: (chunk) => {
+            if (terminals.get(key) !== started) return
+            watch.saw(chunk)
+            send(IPC.termData, projectId, kind, chunk)
           },
-        )
-        terminals.set(projectId, started)
+          onExit: (code) => {
+            if (terminals.get(key) !== started) return
+            terminals.delete(key)
+            watch.dispose()
+            send(IPC.termActivity, projectId, false)
+            send(IPC.termExit, projectId, kind, code)
+          },
+        })
+        terminals.set(key, started)
         return null
       } catch (error) {
         // 못 찾은 CLI·못 띄운 pty. 던지면 렌더러에서 조용히 사라지고 빈 터미널만 남는다.
@@ -161,15 +203,19 @@ export function registerTerminalIpc({
     },
   )
 
-  ipcMain.on(IPC.termInput, (_event, projectId: unknown, data: unknown) => {
-    if (typeof projectId === 'string' && typeof data === 'string') {
-      terminals.get(projectId)?.write(data)
-    }
+  ipcMain.on(IPC.termInput, (_event, projectId: unknown, kind: unknown, data: unknown) => {
+    if (typeof projectId !== 'string' || typeof data !== 'string') return
+    if (kind !== 'cli' && kind !== 'shell') return
+    terminals.get(keyOf(projectId, kind))?.write(data)
   })
 
-  ipcMain.on(IPC.termResize, (_event, projectId: unknown, cols: unknown, rows: unknown) => {
-    if (typeof projectId === 'string' && typeof cols === 'number' && typeof rows === 'number') {
-      terminals.get(projectId)?.resize(cols, rows)
-    }
-  })
+  ipcMain.on(
+    IPC.termResize,
+    (_event, projectId: unknown, kind: unknown, cols: unknown, rows: unknown) => {
+      if (typeof projectId !== 'string') return
+      if (kind !== 'cli' && kind !== 'shell') return
+      if (typeof cols !== 'number' || typeof rows !== 'number') return
+      terminals.get(keyOf(projectId, kind))?.resize(cols, rows)
+    },
+  )
 }

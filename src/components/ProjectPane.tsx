@@ -5,6 +5,7 @@ import { buildBadges } from '../state/gitBadge'
 import { shortcutOf } from '../state/shortcuts'
 import { tabNavigation } from '../state/tabCycle'
 import type { SidebarWidth } from '../state/useSidebarWidth'
+import type { ShellDrawer as ShellDrawerState } from '../state/useShellDrawer'
 import type { Theme } from '../state/useTheme'
 import type { ToastApi } from '../state/useToasts'
 import { useMouseGesture } from '../state/useMouseGesture'
@@ -20,6 +21,7 @@ import { GestureTrail } from './GestureTrail'
 import { MainTabs } from './MainTabs'
 import { QuickOpen } from './QuickOpen'
 import { SearchPanel } from './SearchPanel'
+import { ShellDrawer } from './ShellDrawer'
 import { SidebarPanelSelect, type SidebarPanel } from './SidebarPanelSelect'
 import { Terminal } from './Terminal'
 import { t, tf } from '../../shared/i18n/messages'
@@ -34,6 +36,8 @@ export interface ProjectPaneProps {
   active: boolean
   /** 폭은 앱 전체가 하나를 공유한다 — 프로젝트마다 다르면 탭을 옮길 때 화면이 흔들린다 */
   sidebar: SidebarWidth
+  /** 셸 칸도 같은 이유로 앱 전체가 하나다. 칸 자체는 프로젝트마다 그려진다. */
+  drawer: ShellDrawerState
   /** 터미널은 CSS 를 안 쓴다 — 색을 직접 받아야 테마를 따라간다 */
   theme: Theme
   /** 앱 밖에서 일어난 일(기본 앱으로 열기)만 여기로 알린다 */
@@ -46,6 +50,7 @@ export function ProjectPane({
   project,
   active,
   sidebar,
+  drawer,
   theme,
   toasts,
 }: ProjectPaneProps): React.ReactElement {
@@ -95,9 +100,9 @@ export function ProjectPane({
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [active])
 
-  /** 파일 경로를 claude 입력줄에 넣는다 */
+  /** 파일 경로를 claude 입력줄에 넣는다 — 셸이 아니라 늘 CLI 다 */
   const mention = (path: string): void => {
-    window.dev.sendInput(project.id, `@${path} `)
+    window.dev.sendInput(project.id, 'cli', `@${path} `)
   }
 
   /**
@@ -242,7 +247,9 @@ export function ProjectPane({
           <Terminal
             key={`${project.id}:${project.cli}:${resumeId ?? ''}`}
             projectId={project.id}
-            active={active && files.active === 'terminal'}
+            kind="cli"
+            // 셸 칸에 내려가 있는 동안에는 위가 키를 도로 가져가지 않는다
+            active={active && files.active === 'terminal' && drawer.focus === 'main'}
             resumeId={resumeId}
             theme={theme}
           />
@@ -264,6 +271,16 @@ export function ProjectPane({
               <FileViewer file={shown} onEdit={files.edit} onFlush={files.flush} />
             )}
           </div>
+        )}
+        {/* 한 번도 편 적 없으면 아예 만들지 않는다 — 열어 본 적 없는 프로젝트마다 셸이
+            하나씩 도는 것은 낭비다. 한 번 서면 접어도 내리지 않는다 (안에서 숨긴다). */}
+        {drawer.everOpened && (
+          <ShellDrawer
+            projectId={project.id}
+            projectActive={active}
+            drawer={drawer}
+            theme={theme}
+          />
         )}
       </main>
 

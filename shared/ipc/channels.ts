@@ -35,6 +35,10 @@ export const IPC = {
   updateEvent: 'update:changed',
   /** 메인 → 렌더러: 메뉴에서 환경설정을 골랐다 */
   openSettings: 'settings:open',
+  /** 지난번에 고른 테마·언어. preload 가 창이 뜨기 전에 **동기로** 한 번 받는다. */
+  uiPrefs: 'ui:prefs',
+  /** 테마나 언어 한 칸을 바꾼다 */
+  setUiPref: 'ui:set-pref',
   /** 메인 → 렌더러: 메뉴에서 "여러 프로젝트에 보내기" 를 골랐다 */
   openBroadcast: 'broadcast:open',
   /** 메인 → 렌더러: 그 프로젝트 폴더에서 뭔가 바뀌었다 */

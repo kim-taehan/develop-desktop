@@ -244,7 +244,7 @@ describe('ProjectRegistry 상한', () => {
     expect(registry.state().openIds).toHaveLength(MAX_OPEN_PROJECTS)
 
     const overflow = roots[MAX_OPEN_PROJECTS] as string
-    expect(registry.open(overflow, 2000, DEFAULT_CLI)).toContain(`${MAX_OPEN_PROJECTS}개`)
+    expect(registry.open(overflow, 2000, DEFAULT_CLI)).toContain(`at most ${MAX_OPEN_PROJECTS}`)
     expect(registry.state().openIds).toHaveLength(MAX_OPEN_PROJECTS)
 
     // 이미 열린 것을 다시 열면 상한과 무관하게 전환된다

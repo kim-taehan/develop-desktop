@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { UpdateStatus } from '../../shared/ipc/types'
 import { quarantineHint } from '../../shared/update/release'
+import { t, tf } from '../../shared/i18n/messages'
 
 // 설정의 업데이트 자리.
 //
@@ -43,25 +44,29 @@ export function UpdateRow({
 
   const line =
     install.phase === 'ready'
-      ? `새 버전 ${install.version ?? ''} 준비됨 — 다음에 끄면 갈아 끼웁니다`
+      ? tf('Version {0} is ready — it will be swapped in the next time you quit', install.version ?? '')
       : found !== null
-        ? `새 버전 ${found.version} — 지금은 ${update.current}`
+        ? tf('New version {0} — you are on {1}', found.version, update.current)
         : update.failure !== null
-          ? `확인하지 못했습니다: ${update.failure}`
+          ? tf('Could not check: {0}', update.failure)
           : update.checkedAt === 0
-            ? `버전 ${update.current}`
-            : `버전 ${update.current} — 최신입니다`
+            ? tf('Version {0}', update.current)
+            : tf('Version {0} — up to date', update.current)
 
   const isNew = found !== null
 
   return (
     <div className="settings__row settings__row--stack">
+      {/* 분류 제목이 이미 「업데이트」라 이름을 되풀이하지 않는다 — 설명만 둔다 */}
       <span className="settings__label">
-        업데이트
         <span className="settings__hint">
           {install.installable
-            ? '실행할 때와 4시간마다 GitHub 릴리스를 봅니다. 저절로 받지도 바꾸지도 않습니다 — 누르면 그때 받아서 갈아 끼웁니다.'
-            : '실행할 때와 4시간마다 GitHub 릴리스를 봅니다. 알리기만 하고 스스로 바꾸지 않습니다 — 내려받기를 누르면 브라우저가 이 기계에 맞는 설치 파일을 받습니다.'}
+            ? t(
+                'Checks GitHub releases at startup and every 4 hours. It neither downloads nor replaces on its own — press the button and it fetches and swaps then.',
+              )
+            : t(
+                'Checks GitHub releases at startup and every 4 hours. It only tells you and never replaces itself — press download and your browser fetches the installer for this machine.',
+              )}
         </span>
       </span>
 
@@ -71,7 +76,7 @@ export function UpdateRow({
         {install.phase === 'downloading' && <Progress percent={install.percent} />}
 
         {install.phase === 'failed' && install.error !== null && (
-          <span className="update__error">설치하지 못했습니다: {install.error}</span>
+          <span className="update__error">{tf('Could not install: {0}', install.error)}</span>
         )}
 
         <div className="update__actions">
@@ -79,34 +84,34 @@ export function UpdateRow({
           {install.phase === 'ready' && (
             <>
               <button type="button" className="update__get" onClick={onRestart}>
-                지금 재시작
+                {t('Restart now')}
               </button>
               <button type="button" className="update__check" onClick={onLater}>
-                나중에
+                {t('Later')}
               </button>
             </>
           )}
 
           {isNew && install.installable && install.phase === 'idle' && (
             <button type="button" className="update__get" onClick={onInstall}>
-              {found.version} 내려받아 설치
+              {tf('Download and install {0}', found.version)}
             </button>
           )}
 
           {isNew && install.installable && install.phase === 'failed' && (
             <>
               <button type="button" className="update__get" onClick={onInstall}>
-                다시 시도
+                {t('Try again')}
               </button>
               <button type="button" className="update__check" onClick={onDownload}>
-                브라우저로 받기
+                {t('Download in browser')}
               </button>
             </>
           )}
 
           {isNew && !install.installable && (
             <button type="button" className="update__get" onClick={onDownload}>
-              {found.version} 내려받기
+              {tf('Download {0}', found.version)}
             </button>
           )}
 
@@ -117,7 +122,7 @@ export function UpdateRow({
               disabled={update.checking}
               onClick={onCheck}
             >
-              {update.checking ? '확인 중…' : '지금 확인'}
+              {update.checking ? t('Checking…') : t('Check now')}
             </button>
           )}
         </div>
@@ -133,7 +138,7 @@ export function UpdateRow({
             checked={enabled}
             onChange={(event) => onEnabledChange(event.target.checked)}
           />
-          새 버전을 스스로 확인
+          {t('Check for new versions automatically')}
         </label>
       </div>
     </div>
@@ -148,7 +153,7 @@ function Progress({ percent }: { percent: number }): React.ReactElement {
       <div className={`update__bar${known ? '' : ' update__bar--unknown'}`}>
         <span style={known ? { width: `${percent}%` } : undefined} />
       </div>
-      <span className="update__percent">{known ? `${percent}%` : '받는 중…'}</span>
+      <span className="update__percent">{known ? `${percent}%` : t('Downloading…')}</span>
     </div>
   )
 }
@@ -157,7 +162,7 @@ function Quarantine(): React.ReactElement {
   const [copied, setCopied] = useState(false)
   return (
     <div className="update__quarantine">
-      <span className="update__hint">브라우저로 받았다면 한 번 실행해야 열립니다</span>
+      <span className="update__hint">{t('If you downloaded it in a browser, run this once to open it')}</span>
       <code>{quarantineHint()}</code>
       <button
         type="button"
@@ -166,7 +171,7 @@ function Quarantine(): React.ReactElement {
           void navigator.clipboard.writeText(quarantineHint()).then(() => setCopied(true))
         }}
       >
-        {copied ? '복사됨' : '복사'}
+        {copied ? t('Copied') : t('Copy')}
       </button>
     </div>
   )

@@ -2,6 +2,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { DiffResult } from '../../shared/ipc/types'
 import { describeFailure, runGit } from './run'
+import { t } from '../../shared/i18n/messages'
 
 // 파일 하나의 변경 내용.
 //
@@ -25,7 +26,7 @@ export async function readDiff(
   )
   if (result.failed !== undefined) return { ok: false, reason: describeFailure(result.failed) }
   if (result.code !== 0) {
-    return { ok: false, reason: result.stderr.trim() || '변경 내용을 읽지 못했습니다' }
+    return { ok: false, reason: result.stderr.trim() || t('Could not read the changes') }
   }
   return { ok: true, patch: result.stdout }
 }
@@ -34,11 +35,11 @@ export async function readDiff(
 async function newFileDiff(absolute: string): Promise<DiffResult> {
   try {
     const info = await stat(absolute)
-    if (!info.isFile()) return { ok: false, reason: '파일이 아닙니다' }
-    if (info.size > MAX_BYTES) return { ok: false, reason: '너무 커서 보여줄 수 없습니다' }
+    if (!info.isFile()) return { ok: false, reason: t('Not a file') }
+    if (info.size > MAX_BYTES) return { ok: false, reason: t('Too large to show') }
 
     const buffer = await readFile(absolute)
-    if (buffer.includes(0)) return { ok: false, reason: '텍스트 파일이 아닙니다' }
+    if (buffer.includes(0)) return { ok: false, reason: t('Not a text file') }
 
     const text = buffer.toString('utf8')
     const lines = text === '' ? [] : text.replace(/\n$/, '').split('\n')
@@ -46,6 +47,6 @@ async function newFileDiff(absolute: string): Promise<DiffResult> {
     const patch = [`@@ -0,0 +1,${lines.length} @@`, ...lines.map((line) => `+${line}`)].join('\n')
     return { ok: true, patch }
   } catch {
-    return { ok: false, reason: '읽지 못했습니다' }
+    return { ok: false, reason: t('Could not read it') }
   }
 }

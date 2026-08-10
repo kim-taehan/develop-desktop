@@ -9,6 +9,7 @@ import type {
   HistoryEntry,
   ReadFileResult,
   SearchResult,
+  UiPrefs,
   UpdateStatus,
   WriteFileResult,
 } from '../shared/ipc/types'
@@ -35,6 +36,10 @@ const bridge: DevBridge = {
   setNotifyEnabled: (enabled) => ipcRenderer.send(IPC.setNotifyEnabled, enabled),
   setSkipPermissions: (enabled) => ipcRenderer.send(IPC.setSkipPermissions, enabled),
   setMcpEnabled: (enabled) => ipcRenderer.send(IPC.setMcpEnabled, enabled),
+  // 함수가 아니라 값이다 — 여기서 한 번 받아 두면 첫 렌더가 곧바로 읽는다.
+  // sendSync 는 렌더러를 멈추지만, preload 는 화면이 뜨기 전이고 딱 한 번이다.
+  uiPrefs: ipcRenderer.sendSync(IPC.uiPrefs) as UiPrefs,
+  setUiPref: (key, value) => ipcRenderer.send(IPC.setUiPref, key, value),
   reportView: (projectId, view) => ipcRenderer.send(IPC.reportView, projectId, view),
   onOpenFile: (listener) => {
     const handler = (_event: unknown, projectId: string, path: string, line?: number): void =>

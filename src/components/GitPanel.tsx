@@ -1,4 +1,5 @@
 import type { GitFile, GitState } from '../../shared/git/state'
+import { t, tf } from '../../shared/i18n/messages'
 
 // 소스 관리 패널 — **무엇이 바뀌었는지만** 보여준다.
 //
@@ -20,7 +21,7 @@ export interface GitPanelProps {
 }
 
 export function GitPanel({ state, loading, onRefresh, onOpen }: GitPanelProps): React.ReactElement {
-  if (!state.isRepo) return <p className="git__empty">git 저장소가 아닙니다.</p>
+  if (!state.isRepo) return <p className="git__empty">{t('Not a git repository.')}</p>
   if (state.error !== undefined) {
     return <p className="git__empty git__empty--error">{state.error}</p>
   }
@@ -32,7 +33,7 @@ export function GitPanel({ state, loading, onRefresh, onOpen }: GitPanelProps): 
   return (
     <div className="git">
       <div className="git__head">
-        <span className="git__branch" title={state.branch ?? '분리된 HEAD'}>
+        <span className="git__branch" title={state.branch ?? t('detached HEAD')}>
           {state.branch ?? 'HEAD'}
         </span>
         {state.ahead > 0 && <span className="git__ahead">↑{state.ahead}</span>}
@@ -42,14 +43,14 @@ export function GitPanel({ state, loading, onRefresh, onOpen }: GitPanelProps): 
           className="git__refresh"
           onClick={onRefresh}
           disabled={loading}
-          title="다시 읽기 (CLI 가 커밋한 것은 자동으로 안 보인다)"
+          title={t('Refresh (commits made by the CLI do not show up on their own)')}
         >
           ↻
         </button>
       </div>
 
       {state.files.length === 0 ? (
-        <p className="git__empty">변경된 파일이 없습니다.</p>
+        <p className="git__empty">{t('No changed files.')}</p>
       ) : (
         <ul className="git__list">
           {shown.map((file) => (
@@ -74,7 +75,7 @@ export function GitPanel({ state, loading, onRefresh, onOpen }: GitPanelProps): 
       )}
 
       {state.files.length > shown.length && (
-        <p className="git__note">{state.files.length - shown.length}개는 보여주지 않았습니다</p>
+        <p className="git__note">{tf('{0} more not shown', state.files.length - shown.length)}</p>
       )}
     </div>
   )
@@ -104,17 +105,17 @@ function Bar({ file, biggest }: { file: GitFile; biggest: number }): React.React
 }
 
 const STATUS_TEXT: Record<GitFile['status'], string> = {
-  modified: '수정됨',
-  added: '새로 담김',
-  deleted: '삭제됨',
-  renamed: '이름 바뀜',
-  untracked: '새 파일',
-  conflicted: '충돌',
+  modified: 'Modified',
+  added: 'Added',
+  deleted: 'Deleted',
+  renamed: 'Renamed',
+  untracked: 'Untracked',
+  conflicted: 'Conflicted',
 }
 
 function titleOf(file: GitFile): string {
   const from = file.oldPath !== undefined ? `\n← ${file.oldPath}` : ''
-  return `${file.path}\n${STATUS_TEXT[file.status]}${from}`
+  return `${file.path}\n${t(STATUS_TEXT[file.status])}${from}`
 }
 
 function baseName(path: string): string {

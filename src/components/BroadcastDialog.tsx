@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ProjectRecord } from '../../shared/projects/record'
 import { CliBadge } from './CliBadge'
+import { t, tf } from '../../shared/i18n/messages'
 
 // 여러 프로젝트에 같은 지시를 한 번에 보낸다.
 //
@@ -62,21 +63,21 @@ export function BroadcastDialog({
   }
 
   return (
-    <div className="modal" role="dialog" aria-label="여러 프로젝트에 보내기" onClick={onClose}>
+    <div className="modal" role="dialog" aria-label={t('Send to several projects')} onClick={onClose}>
       <div className="cast" onClick={(event) => event.stopPropagation()}>
-        <h2 className="cast__title">여러 프로젝트에 보내기</h2>
+        <h2 className="cast__title">{t('Send to several projects')}</h2>
 
         {/* 한 줄이다 — 여러 줄을 pty 에 쓰면 개행마다 전송으로 해석돼 프롬프트가 쪼개진다 */}
         <input
           className="cast__input"
           value={text}
           autoFocus
-          placeholder="보낼 지시 (한 줄)"
+          placeholder={t('Instruction to send (one line)')}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') send()
           }}
-          aria-label="보낼 지시"
+          aria-label={t('Instruction to send')}
         />
 
         <ul className="cast__list">
@@ -90,7 +91,7 @@ export function BroadcastDialog({
                 />
                 <CliBadge cli={project.cli} />
                 <span className="cast__name">{project.name}</span>
-                {busy.has(project.id) && <span className="cast__busy">작업 중</span>}
+                {busy.has(project.id) && <span className="cast__busy">{t('Working')}</span>}
               </label>
             </li>
           ))}
@@ -98,10 +99,10 @@ export function BroadcastDialog({
 
         <div className="cast__foot">
           <button type="button" className="cast__send" onClick={send} disabled={!canSend}>
-            {targets.length}곳에 보내기
+            {tf('Send to {0}', targets.length)}
           </button>
           <button type="button" className="cast__cancel" onClick={onClose}>
-            취소
+            {t('Cancel')}
           </button>
         </div>
       </div>

@@ -5,6 +5,7 @@ import type { McpAddress } from '../mcp/server'
 import { ActivityWatch } from '../pty/activity'
 import { launchArgs } from '../pty/args'
 import { CliTerminal } from '../pty/terminal'
+import { t } from '../../shared/i18n/messages'
 
 // 프로젝트별 CLI 터미널의 **수명**을 쥐는 자리.
 //
@@ -63,7 +64,7 @@ export function registerTerminalIpc({
 
     const notification = new Notification({
       title: project.name,
-      body: '작업이 끝난 것 같습니다',
+      body: t('Looks like the work is done'),
       silent: false,
     })
     pending.add(notification)

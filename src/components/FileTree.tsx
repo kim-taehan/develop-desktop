@@ -5,6 +5,7 @@ import { ROOT, useFileTree } from '../state/useFileTree'
 import { Level, type Editing } from './FileTreeNode'
 import { NameInput } from './FileTreeNameInput'
 import { TreeMenu } from './TreeMenu'
+import { t } from '../../shared/i18n/messages'
 
 // 사이드바 파일 트리.
 //
@@ -56,7 +57,7 @@ export function FileTree({
     setEditing(null)
     const path = parent === '' ? name : `${parent}/${name}`
     void window.dev.createEntry(projectId, path, kind === 'directory').then((result) => {
-      if (!result.ok) setFailure(FAILURE[result.reason])
+      if (!result.ok) setFailure(t(FAILURE[result.reason]))
       else if (parent !== '' && !tree.expanded.has(parent)) tree.toggle(parent)
     })
   }
@@ -67,7 +68,7 @@ export function FileTree({
     const to = parent === '' ? name : `${parent}/${name}`
     if (to === from) return
     void window.dev.renameEntry(projectId, from, to).then((result) => {
-      if (!result.ok) setFailure(FAILURE[result.reason])
+      if (!result.ok) setFailure(t(FAILURE[result.reason]))
     })
   }
 
@@ -83,34 +84,34 @@ export function FileTree({
             : ROOT
 
     const items = [
-      { label: '새 파일…', onSelect: () => setEditing({ parent, kind: 'file' as const }) },
-      { label: '새 폴더…', onSelect: () => setEditing({ parent, kind: 'directory' as const }) },
+      { label: t('New file…'), onSelect: () => setEditing({ parent, kind: 'file' as const }) },
+      { label: t('New folder…'), onSelect: () => setEditing({ parent, kind: 'directory' as const }) },
     ]
     if (entry === null) return items
 
     return [
       ...items,
-      { label: '이름 변경…', onSelect: () => setRenaming(entry.path) },
+      { label: t('Rename…'), onSelect: () => setRenaming(entry.path) },
       {
-        label: '휴지통으로',
+        label: t('Move to Trash'),
         danger: true,
         onSelect: () => {
           void window.dev.trashEntry(projectId, entry.path).then((result) => {
             // 취소도 실패로 오지만 알릴 것은 없다 — 사용자가 방금 고른 것이다
-            if (!result.ok && result.reason !== 'failed') setFailure(FAILURE[result.reason])
+            if (!result.ok && result.reason !== 'failed') setFailure(t(FAILURE[result.reason]))
           })
         },
       },
     ]
   }
 
-  if (entries === undefined) return <div className="tree__empty">읽는 중…</div>
+  if (entries === undefined) return <div className="tree__empty">{t('Loading…')}</div>
 
   return (
     <div
       className="tree"
       role="tree"
-      aria-label="파일 트리"
+      aria-label={t('File tree')}
       onContextMenu={(event) => {
         // 빈 자리에서 누르면 루트에 만든다
         if (event.target !== event.currentTarget) return
@@ -125,7 +126,7 @@ export function FileTree({
       )}
 
       {entries.length === 0 && editing === null && (
-        <div className="tree__empty">파일이 없습니다</div>
+        <div className="tree__empty">{t('No files')}</div>
       )}
 
       <Level
@@ -171,7 +172,7 @@ export function FileTree({
 }
 
 const FAILURE: Record<'not_allowed' | 'exists' | 'failed', string> = {
-  not_allowed: '이 자리에는 만들 수 없습니다',
-  exists: '같은 이름이 이미 있습니다',
-  failed: '하지 못했습니다',
+  not_allowed: 'Cannot create it here',
+  exists: 'Something with that name already exists',
+  failed: 'That did not work',
 }

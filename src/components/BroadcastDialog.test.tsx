@@ -31,7 +31,7 @@ function setup(busy: string[] = []) {
   return { onSend, onClose }
 }
 
-const send = (): HTMLElement => screen.getByRole('button', { name: /곳에 보내기/ })
+const send = (): HTMLElement => screen.getByRole('button', { name: /^Send to / })
 
 describe('BroadcastDialog', () => {
   it('작업 중인 곳은 기본으로 꺼져 있고 그 사실을 적는다', () => {
@@ -39,22 +39,22 @@ describe('BroadcastDialog', () => {
 
     const boxes = screen.getAllByRole('checkbox')
     expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([true, false, true])
-    expect(screen.getByText('작업 중')).toBeTruthy()
-    expect(send().textContent).toBe('2곳에 보내기')
+    expect(screen.getByText('Working')).toBeTruthy()
+    expect(send().textContent).toBe('Send to 2')
   })
 
   it('버튼 개수가 선택을 따라간다 — 누르기 전에 무엇을 하는지 보여야 한다', () => {
     setup()
-    expect(send().textContent).toBe('3곳에 보내기')
+    expect(send().textContent).toBe('Send to 3')
 
     fireEvent.click(screen.getAllByRole('checkbox')[0] as HTMLElement)
-    expect(send().textContent).toBe('2곳에 보내기')
+    expect(send().textContent).toBe('Send to 2')
   })
 
   it('고른 곳마다 한 번씩, 글자 뒤에 전송 키를 붙여 보낸다', () => {
     const { onSend, onClose } = setup(['c'])
 
-    fireEvent.change(screen.getByLabelText('보낼 지시'), {
+    fireEvent.change(screen.getByLabelText('Instruction to send'), {
       target: { value: '  CHANGELOG 갱신해줘  ' },
     })
     fireEvent.click(send())
@@ -69,7 +69,7 @@ describe('BroadcastDialog', () => {
     const { onSend } = setup()
 
     expect((send() as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.change(screen.getByLabelText('보낼 지시'), { target: { value: '   ' } })
+    fireEvent.change(screen.getByLabelText('Instruction to send'), { target: { value: '   ' } })
     fireEvent.click(send())
     expect(onSend).not.toHaveBeenCalled()
   })
@@ -77,10 +77,10 @@ describe('BroadcastDialog', () => {
   it('고른 곳이 없으면 보내지 못한다', () => {
     const { onSend } = setup()
 
-    fireEvent.change(screen.getByLabelText('보낼 지시'), { target: { value: '해줘' } })
+    fireEvent.change(screen.getByLabelText('Instruction to send'), { target: { value: '해줘' } })
     for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
 
-    expect(send().textContent).toBe('0곳에 보내기')
+    expect(send().textContent).toBe('Send to 0')
     expect((send() as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(send())
     expect(onSend).not.toHaveBeenCalled()
@@ -89,7 +89,7 @@ describe('BroadcastDialog', () => {
   it('입력칸에서 Enter 로도 보낸다', () => {
     const { onSend } = setup()
 
-    const input = screen.getByLabelText('보낼 지시')
+    const input = screen.getByLabelText('Instruction to send')
     fireEvent.change(input, { target: { value: '해줘' } })
     fireEvent.keyDown(input, { key: 'Enter' })
 

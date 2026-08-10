@@ -22,6 +22,7 @@ import { QuickOpen } from './QuickOpen'
 import { SearchPanel } from './SearchPanel'
 import { SidebarPanelSelect, type SidebarPanel } from './SidebarPanelSelect'
 import { Terminal } from './Terminal'
+import { t, tf } from '../../shared/i18n/messages'
 
 // 프로젝트 하나의 화면 전부 — 트리·claude·파일 탭.
 //
@@ -119,9 +120,9 @@ export function ProjectPane({
     const name = path.split('/').pop() ?? path
     const done = target === 'external' ? window.dev.openExternal : window.dev.revealEntry
     void done(project.id, path).then((ok) => {
-      if (!ok) toasts.show(`${name} 을(를) 열지 못했습니다`, 'error')
-      else if (target === 'reveal') toasts.show(`파일 관리자에서 ${name} 을(를) 찾았습니다`)
-      else toasts.show(`${name} 을(를) 기본 앱으로 열었습니다`)
+      if (!ok) toasts.show(tf('Could not open {0}', name), 'error')
+      else if (target === 'reveal') toasts.show(tf('Revealed {0} in the file manager', name))
+      else toasts.show(tf('Opened {0} in its default app', name))
     })
   }
 
@@ -166,7 +167,7 @@ export function ProjectPane({
             type="button"
             className={`star${project.favorite ? ' star--on' : ''}`}
             onClick={() => window.dev.toggleFavorite(project.id)}
-            title={project.favorite ? '즐겨찾기 해제' : '즐겨찾기'}
+            title={project.favorite ? t('Remove from favorites') : t('Add to favorites')}
             aria-pressed={project.favorite}
           >
             {project.favorite ? '★' : '☆'}
@@ -219,7 +220,7 @@ export function ProjectPane({
           onMouseDown={sidebar.startDrag}
           role="separator"
           aria-orientation="vertical"
-          aria-label="사이드바 폭 조절"
+          aria-label={t('Resize sidebar')}
         />
       )}
 
@@ -255,7 +256,7 @@ export function ProjectPane({
               shown.error !== undefined ? (
                 <div className="viewer__note">{shown.error}</div>
               ) : shown.rows.length === 0 ? (
-                <div className="viewer__note">보여줄 변경이 없습니다</div>
+                <div className="viewer__note">{t('No changes to show')}</div>
               ) : (
                 <DiffView rows={shown.rows} />
               )

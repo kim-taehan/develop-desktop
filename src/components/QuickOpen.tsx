@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fuzzyMatch } from '../state/fuzzy'
+import { t } from '../../shared/i18n/messages'
 
 // 파일 찾기 (⌘P).
 //
@@ -66,22 +67,22 @@ export function QuickOpen({ projectId, onOpen, onClose }: QuickOpenProps): React
   }
 
   return (
-    <div className="modal" role="dialog" aria-label="파일 찾기" onClick={onClose}>
+    <div className="modal" role="dialog" aria-label={t('Find a file')} onClick={onClose}>
       <div className="palette" onClick={(event) => event.stopPropagation()}>
         <input
           ref={inputRef}
           className="palette__input"
           value={query}
-          placeholder="파일 이름"
+          placeholder={t('File name')}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onKeyDown}
-          aria-label="파일 이름"
+          aria-label={t('File name')}
         />
 
         {files === null ? (
-          <div className="palette__empty">파일을 훑는 중…</div>
+          <div className="palette__empty">{t('Scanning files…')}</div>
         ) : hits.length === 0 ? (
-          <div className="palette__empty">맞는 파일이 없습니다</div>
+          <div className="palette__empty">{t('No matching files')}</div>
         ) : (
           <ul className="palette__list">
             {hits.map((file, index) => (
@@ -101,7 +102,7 @@ export function QuickOpen({ projectId, onOpen, onClose }: QuickOpenProps): React
         )}
 
         {/* 잘렸다는 사실을 감추지 않는다 — 없는 줄 알면 다시 찾지 않는다 */}
-        {truncated && <div className="palette__note">파일이 너무 많아 일부만 훑었습니다</div>}
+        {truncated && <div className="palette__note">{t('Too many files — only some were scanned')}</div>}
       </div>
     </div>
   )

@@ -9,6 +9,7 @@ import {
   type ProjectRecord,
 } from '../../shared/projects/record'
 import { loadState, saveState } from './store'
+import { tf } from '../../shared/i18n/messages'
 
 // 열린 탭·최근 목록·즐겨찾기·CLI 선택의 주인. 바뀔 때마다 파일에 적는다.
 //
@@ -91,12 +92,12 @@ export class ProjectRegistry {
    * 못 연 사유를 돌려준다(없는 폴더·상한). null 이면 열렸다는 뜻이다.
    */
   open(path: string, now: number, cli: CliKind): string | null {
-    if (!existsSync(path)) return `폴더를 찾을 수 없습니다: ${path}`
+    if (!existsSync(path)) return tf('Folder not found: {0}', path)
 
     const existing = this.#projects.find((project) => project.path === path)
     const alreadyOpen = existing !== undefined && this.#openIds.includes(existing.id)
     if (!alreadyOpen && this.#openIds.length >= MAX_OPEN_PROJECTS) {
-      return `프로젝트는 최대 ${MAX_OPEN_PROJECTS}개까지 열 수 있습니다. 먼저 하나를 닫으세요.`
+      return tf('You can have at most {0} projects open. Close one first.', MAX_OPEN_PROJECTS)
     }
 
     // 여는 자리에서 고른 CLI 를 그대로 쓴다 — 최근 목록에서 다른 것을 골랐는데

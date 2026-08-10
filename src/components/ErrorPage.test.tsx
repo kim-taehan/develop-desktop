@@ -29,7 +29,7 @@ describe('ErrorBoundary', () => {
     )
 
     expect(screen.getByRole('alert')).toBeTruthy()
-    expect(screen.getByText('화면을 그리지 못했습니다')).toBeTruthy()
+    expect(screen.getByText('Could not draw the screen')).toBeTruthy()
     expect(screen.getByText('렌더 폭발')).toBeTruthy()
   })
 
@@ -49,7 +49,7 @@ describe('ErrorPage', () => {
   it('스택은 접어 둔다 — 먼저 보여야 할 것은 사유와 할 일이다', () => {
     const { container } = render(<ErrorPage error={new Error('원인')} />)
 
-    expect(screen.getByText('자세한 내용')).toBeTruthy()
+    expect(screen.getByText('Details')).toBeTruthy()
     // 여러 줄 스택은 getByText 의 공백 정규화에 안 걸린다 — textContent 로 본다
     expect(container.querySelector('.crash__stack')?.textContent).toContain('원인')
   })
@@ -66,7 +66,7 @@ describe('ErrorPage', () => {
     const onReload = vi.fn()
     render(<ErrorPage error={new Error('원인')} onReload={onReload} />)
 
-    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
     expect(onReload).toHaveBeenCalledTimes(1)
   })
 })

@@ -6,6 +6,7 @@ import { app } from 'electron'
 import type { UpdateFound, UpdateInstallState } from '../../shared/ipc/types'
 import { stageUpdate } from './download'
 import { bundleRootOf, replaceScript, type ReplacePlan } from './replace'
+import { t, tf } from '../../shared/i18n/messages'
 
 // 받아서 갈아 끼우기.
 //
@@ -49,7 +50,7 @@ export class UpdateInstaller {
     this.#set('downloading')
 
     try {
-      if (found.assetUrl === null) throw new Error('이 기계에 맞는 설치 파일이 없습니다')
+      if (found.assetUrl === null) throw new Error(t('No installer matches this machine'))
       const target = await this.#target()
       const stage = join(app.getPath('userData'), 'update', found.version)
       const staged = await stageUpdate({
@@ -88,17 +89,17 @@ export class UpdateInstaller {
 
   /** 지금 도는 .app 자리. 여기에 쓸 수 없으면 시작하지 않는다 — 다 받은 뒤에 막히면 헛수고다. */
   async #target(): Promise<string> {
-    if (!installable()) throw new Error('이 앱은 스스로 설치할 수 없습니다')
+    if (!installable()) throw new Error(t('This app cannot install itself'))
 
     const root = bundleRootOf(app.getPath('exe'))
-    if (root === null) throw new Error('앱의 자리를 찾지 못했습니다')
+    if (root === null) throw new Error(t('Could not find where the app lives'))
 
     try {
       // 교체는 .app 을 통째로 옮기는 일이라 권한이 필요한 곳은 그 **상위** 폴더다
       await access(dirname(root), constants.W_OK)
     } catch {
       // sudo 를 묻지 않는다 — install.sh 가 /Applications 에 못 쓰면 물러서는 것과 같은 태도다
-      throw new Error(`${dirname(root)} 에 쓸 수 없습니다`)
+      throw new Error(tf('Cannot write to {0}', dirname(root)))
     }
     return root
   }

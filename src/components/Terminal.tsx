@@ -4,6 +4,7 @@ import { SearchAddon } from '@xterm/addon-search'
 import { Terminal as Xterm } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import { shortcutOf } from '../state/shortcuts'
+import { tf } from '../../shared/i18n/messages'
 import type { Theme } from '../state/useTheme'
 import { TerminalFind } from './TerminalFind'
 
@@ -90,15 +91,48 @@ export function Terminal({ projectId, active, resumeId, theme }: Props): React.R
     const offData = window.dev.onData((id, chunk) => {
       if (id === projectId) xterm.write(chunk)
     })
-    const offExit = window.dev.onExit((id, code) => {
-      if (id === projectId) xterm.writeln(`\r\n\x1b[90m[claude 종료 — exit ${code}]\x1b[0m`)
-    })
-    xterm.onData((data) => window.dev.sendInput(projectId, data))
 
-    // 못 띄우면(실행 파일 없음 등) 빈 화면 대신 사유를 적는다
-    void window.dev.startTerminal(projectId, xterm.cols, xterm.rows, resumeId).then((failure) => {
-      if (failure !== null) xterm.writeln(`\x1b[31m${failure}\x1b[0m`)
+    /**
+     * CLI 가 죽어도 이 컴포넌트는 살아 있다 — 탭도 스크롤백도 그대로인데 안만 비었다.
+     * 그 자리에서 다시 띄울 길이 없으면 프로젝트를 닫았다 여는 수밖에 없다.
+     */
+    let dead = false
+
+    // 못 띄우면(실행 파일 없음 등) 빈 화면 대신 사유를 적는다.
+    // 못 뜬 것도 죽은 것과 같이 친다 — Enter 로 다시 해 볼 수 있어야 한다.
+    const start = (resume?: string): void => {
+      dead = false
+      void window.dev.startTerminal(projectId, xterm.cols, xterm.rows, resume).then((failure) => {
+        if (failure === null) return
+        xterm.writeln(`\x1b[31m${failure}\x1b[0m`)
+        dead = true
+      })
+    }
+
+    const offExit = window.dev.onExit((id, code) => {
+      if (id !== projectId) return
+      dead = true
+      xterm.writeln(
+        `\r\n\x1b[90m${tf('[claude exited — exit {0}] · Press Enter to start a new session', code)}\x1b[0m`,
+      )
     })
+
+    xterm.onData((data) => {
+      if (!dead) {
+        window.dev.sendInput(projectId, data)
+        return
+      }
+      // 죽은 뒤의 입력은 갈 곳이 없다. Enter 만 받아 새로 띄운다.
+      //
+      // **이어 열지 않는다(resumeId 를 안 준다)** — 여기까지 온 흔한 이유가 확인
+      // 프롬프트를 거절해 시작조차 못 한 것이라, 이어 열 세션이 아예 없다. 없는 것을
+      // 되살리려 들면 같은 자리에서 또 죽는다.
+      if (data !== '\r') return
+      xterm.writeln('')
+      start()
+    })
+
+    start(resumeId)
 
     const observer = new ResizeObserver(applyFit)
     observer.observe(host)

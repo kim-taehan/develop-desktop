@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../../shared/i18n/messages'
 
 // 이름을 받는 한 줄짜리 입력칸.
 //
@@ -26,7 +27,7 @@ export function NameInput({
       style={{ marginLeft: `${6 + depth * 12}px` }}
       value={value}
       autoFocus
-      placeholder="이름"
+      placeholder={t('Name')}
       onChange={(event) => setValue(event.target.value)}
       onBlur={onCancel}
       onKeyDown={(event) => {
@@ -37,7 +38,7 @@ export function NameInput({
           else onCommit(name)
         }
       }}
-      aria-label="이름"
+      aria-label={t('Name')}
     />
   )
 }

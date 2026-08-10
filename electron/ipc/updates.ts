@@ -5,6 +5,7 @@ import { UpdateInstaller } from '../update/install'
 import { UpdateWatch } from '../update/watch'
 import type { UpdateStatus } from '../../shared/ipc/types'
 import type { ProjectRegistry } from '../projects/registry'
+import { tf } from '../../shared/i18n/messages'
 
 // 새 버전 감시자와 그것을 여닫는 핸들러.
 //
@@ -43,8 +44,8 @@ export function registerUpdateIpc(
     (found) => {
       if (!Notification.isSupported()) return
       const notification = new Notification({
-        title: `새 버전 ${found.version}`,
-        body: `눌러서 설치 — 지금은 ${app.getVersion()} 입니다`,
+        title: tf('Version {0}', found.version),
+        body: tf('Click to install — you are on {0}', app.getVersion()),
         silent: true,
       })
       // 스스로 설치할 수 있는 자리에서는 **브라우저로 보내지 않는다.** 브라우저로 받으면

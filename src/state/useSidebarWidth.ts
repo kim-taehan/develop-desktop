@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 // 사이드바 폭과 접기. 끌어서 바꾸고 다음에 열 때도 그대로 둔다.
 //
-// 이건 이 컴퓨터의 화면 취향일 뿐이라 localStorage 로 충분하다.
+// 테마·언어와 같은 레인(ui.json)에 남긴다. localStorage 가 아닌 이유는
+// electron/ui/prefs.ts 에 적어 두었다 — 포장한 앱은 file:// 오리진이라 디스크에
+// 쓰이지 않는다.
 //
 // **접어도 폭은 기억한다.** 접힌 상태를 폭 0 으로 저장하면 다시 펼 때 돌아갈 자리가
 // 없어져 매번 기본값으로 리셋된다.
 
-const KEY = 'devdesk.sidebarWidth'
-const COLLAPSED_KEY = 'devdesk.sidebarCollapsed'
 const MIN = 200
 const MAX = 560
 const DEFAULT = 280
@@ -38,11 +38,7 @@ export function useSidebarWidth(): SidebarWidth {
   const toggle = useCallback(() => {
     setCollapsed((current) => {
       const next = !current
-      try {
-        localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0')
-      } catch {
-        // 저장에 실패해도 이번 세션은 정상 동작한다
-      }
+      window.dev.setUiPref('sidebarCollapsed', next ? '1' : '0')
       return next
     })
   }, [])
@@ -56,9 +52,10 @@ export function useSidebarWidth(): SidebarWidth {
       latest.current = next
       setWidth(next)
     }
+    // 끄는 동안이 아니라 손을 뗄 때 한 번만 쓴다 — 픽셀마다 쓰면 디스크를 두들긴다
     const onUp = (): void => {
       setDragging(false)
-      localStorage.setItem(KEY, String(latest.current))
+      window.dev.setUiPref('sidebarWidth', String(latest.current))
     }
 
     document.addEventListener('mousemove', onMove)
@@ -82,15 +79,12 @@ function clamp(value: number): number {
   return Math.max(MIN, Math.min(MAX, value))
 }
 
+/** 모르는 값은 기본값으로 돌린다 — ui.json 은 손으로 고칠 수 있는 파일이다. */
 function load(): number {
-  const raw = Number(localStorage.getItem(KEY))
+  const raw = Number(window.dev.uiPrefs.sidebarWidth)
   return Number.isFinite(raw) && raw > 0 ? clamp(raw) : DEFAULT
 }
 
 function loadCollapsed(): boolean {
-  try {
-    return localStorage.getItem(COLLAPSED_KEY) === '1'
-  } catch {
-    return false
-  }
+  return window.dev.uiPrefs.sidebarCollapsed === '1'
 }

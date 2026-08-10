@@ -1,6 +1,9 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, screen, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, screen, shell } from 'electron'
 import { IPC } from '../shared/ipc/channels'
+import type { UiPrefs } from '../shared/ipc/types'
+import { EMPTY_UI_PREFS, loadUiPrefs, uiPrefsPath, UiPrefsStore } from './ui/prefs'
+import { LANGS, setCurrentLang, type Lang } from '../shared/i18n/messages'
 import { registerIpc } from './ipc/register'
 import { buildAppMenu } from './menu'
 import { ProjectRegistry } from './projects/registry'
@@ -38,6 +41,15 @@ let mainWindow: BrowserWindow | null = null
 // 창을 만들기 전에 채운다 — createWindow 가 바로 쓴다
 let windowStore: WindowStateStore | null = null
 let savedWindow: WindowState = { bounds: null, maximized: false }
+// preload 가 창이 뜨는 길에 동기로 물어본다 — 그때 이미 채워져 있어야 한다
+let uiStore: UiPrefsStore | null = null
+// 언어가 바뀌면 다시 부른다. whenReady 안에서 채워진다.
+let rebuildMenu: () => void = () => {}
+
+/** 모르는 값은 그냥 둔다 — 기본값(영어)이 선다. 아는 값인지는 렌더러와 같은 목록으로 가린다. */
+function applyLang(value: string): void {
+  if ((LANGS as readonly string[]).includes(value)) setCurrentLang(value as Lang)
+}
 
 function createWindow(): void {
   // screen 은 ready 뒤에만 부를 수 있다. 지금 붙어 있는 화면을 그때그때 다시 읽는다 —
@@ -110,10 +122,28 @@ void app.whenReady().then(async () => {
   windowStore = new WindowStateStore(windowFile)
   savedWindow = await loadWindowState(windowFile)
 
+  const uiFile = uiPrefsPath(app.getPath('userData'))
+  uiStore = new UiPrefsStore(uiFile, await loadUiPrefs(uiFile))
+  // 메뉴를 세우기 전에 언어를 정한다 — 메뉴 이름이 그 언어로 나와야 한다
+  applyLang(uiStore.prefs.lang)
+  // sendSync 다 — 답을 returnValue 로 놓아야 preload 가 풀린다
+  ipcMain.on(IPC.uiPrefs, (event) => {
+    event.returnValue = uiStore?.prefs ?? { ...EMPTY_UI_PREFS }
+  })
+  ipcMain.on(IPC.setUiPref, (_event, key: keyof UiPrefs, value: string) => {
+    uiStore?.set(key, value)
+    // 앱 메뉴는 네이티브라 렌더러가 다시 그릴 수 없다 — 언어가 바뀌면 여기서 다시 세운다
+    if (key === 'lang') {
+      applyLang(value)
+      rebuildMenu()
+    }
+  })
+
   const ipc = registerIpc(() => mainWindow, registry)
   app.on('before-quit', () => {
     ipc.dispose()
     void windowStore?.flush()
+    void uiStore?.flush()
   })
 
   // 「…에 관하여」 패널. 안 정하면 Electron 의 이름·버전이 그대로 뜬다.
@@ -128,15 +158,18 @@ void app.whenReady().then(async () => {
   }
   const openSettings = toRenderer(IPC.openSettings)
 
-  buildAppMenu({
-    onSettings: openSettings,
-    onBroadcast: toRenderer(IPC.openBroadcast),
-    // 확인만 하면 결과가 어디에도 안 보인다 — 설정을 함께 열어 그 줄을 보여준다
-    onCheckUpdate: () => {
-      ipc.checkUpdate()
-      openSettings()
-    },
-  })
+  // 언어가 바뀔 때마다 같은 손잡이로 다시 세운다 — 항목 구성은 그대로고 이름만 달라진다
+  rebuildMenu = () =>
+    buildAppMenu({
+      onSettings: openSettings,
+      onBroadcast: toRenderer(IPC.openBroadcast),
+      // 확인만 하면 결과가 어디에도 안 보인다 — 설정을 함께 열어 그 줄을 보여준다
+      onCheckUpdate: () => {
+        ipc.checkUpdate()
+        openSettings()
+      },
+    })
+  rebuildMenu()
 
   createWindow()
 

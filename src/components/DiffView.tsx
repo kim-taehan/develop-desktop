@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { DiffRow } from '../state/unifiedDiff'
+import { tf } from '../../shared/i18n/messages'
 
 // 파일 하나의 변경 내용.
 //
@@ -24,7 +25,7 @@ export function DiffView({ rows: all }: { rows: DiffRow[] }): React.ReactElement
       </table>
       {truncated && (
         <button type="button" className="diff__more" onClick={() => setShowAll(true)}>
-          ▼ 나머지 {all.length - MAX_ROWS}줄 더 보기
+          {tf('▼ Show {0} more lines', all.length - MAX_ROWS)}
         </button>
       )}
     </div>

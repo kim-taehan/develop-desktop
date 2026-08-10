@@ -1,6 +1,7 @@
 import { spawn, type IPty } from 'node-pty'
 import { CLI_LABEL, type CliKind } from '../../shared/cli'
 import { locateCli } from '../agent/locateCli'
+import { tf } from '../../shared/i18n/messages'
 
 interface Handlers {
   onData(chunk: string): void
@@ -29,7 +30,7 @@ export class CliTerminal {
     const launch = locateCli(kind)
     if (!launch) {
       throw new Error(
-        `${CLI_LABEL[kind]} 실행 파일을 찾을 수 없습니다. DEVDESK_${kind.toUpperCase()}_PATH 로 지정해 주세요.`,
+        tf('Could not find the {0} executable. Point DEVDESK_{1}_PATH at it.', CLI_LABEL[kind], kind.toUpperCase()),
       )
     }
 

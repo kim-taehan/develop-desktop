@@ -7,6 +7,7 @@ import {
 } from '../../shared/update/release'
 import { isNewer } from '../../shared/update/version'
 import type { UpdateFound } from '../../shared/ipc/types'
+import { t, tf } from '../../shared/i18n/messages'
 
 // GitHub Releases 를 한 번 조회한다.
 //
@@ -38,11 +39,11 @@ export async function checkForUpdate(current: string): Promise<CheckResult> {
     // 릴리스가 하나도 없으면 404 다. 실패가 아니라 **더 새 것이 없다**는 뜻이므로
     // 그렇게 읽는다 — 첫 릴리스 전까지 모든 사용자가 붉은 사유를 보게 된다.
     if (response.status === 404) return { ok: true, found: null }
-    if (!response.ok) return { ok: false, reason: `GitHub 응답 ${response.status}` }
+    if (!response.ok) return { ok: false, reason: tf('GitHub responded {0}', response.status) }
 
     const body = (await response.json()) as { tag_name?: unknown; html_url?: unknown }
     const tag = typeof body.tag_name === 'string' ? body.tag_name : null
-    if (tag === null) return { ok: false, reason: '릴리스 정보를 읽지 못했습니다' }
+    if (tag === null) return { ok: false, reason: t('Could not read the release info') }
 
     const version = tag.replace(/^v/i, '')
     if (!isNewer(version, current)) return { ok: true, found: null }
@@ -57,7 +58,7 @@ export async function checkForUpdate(current: string): Promise<CheckResult> {
       },
     }
   } catch (error) {
-    if (controller.signal.aborted) return { ok: false, reason: '시간이 초과됐습니다' }
+    if (controller.signal.aborted) return { ok: false, reason: t('Timed out') }
     return { ok: false, reason: error instanceof Error ? error.message : String(error) }
   } finally {
     clearTimeout(timer)

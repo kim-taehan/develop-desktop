@@ -5,7 +5,7 @@ import { ErrorBoundary, ErrorPage, installBlankScreenGuard } from './components/
 import './styles/app.css'
 
 const root = document.getElementById('root')
-if (!root) throw new Error('#root 를 찾을 수 없습니다')
+if (!root) throw new Error('#root not found')
 
 const reactRoot = createRoot(root)
 // React 밖에서 죽은 경우 — 루트가 비어 있을 때만 덮는다 (installBlankScreenGuard 주석 참고)

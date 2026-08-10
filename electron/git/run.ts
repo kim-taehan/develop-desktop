@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { t, tf } from '../../shared/i18n/messages'
 
 // git 실행기.
 //
@@ -48,12 +49,12 @@ export function runGit(args: string[], cwd: string): Promise<GitResult> {
 
     const timer = setTimeout(() => {
       child.kill('SIGKILL')
-      finish(null, `${TIMEOUT_MS / 1000}초를 넘겨 중단했습니다`)
+      finish(null, tf('Gave up after {0}s', TIMEOUT_MS / 1000))
     }, TIMEOUT_MS)
   })
 }
 
 /** git 이 없을 때의 사유를 사람 말로 */
 export function describeFailure(reason: string): string {
-  return reason.includes('ENOENT') ? 'git 을 찾을 수 없습니다' : reason
+  return reason.includes('ENOENT') ? t('git was not found') : reason
 }

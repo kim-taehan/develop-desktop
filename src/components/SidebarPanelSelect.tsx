@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../../shared/i18n/messages'
 
 // 사이드바가 무엇을 보여줄지 고르는 선택기 (IntelliJ 의 "Project ⌄" 자리).
 //
@@ -11,9 +12,9 @@ import { useEffect, useRef, useState } from 'react'
 export type SidebarPanel = 'files' | 'git' | 'history'
 
 export const PANEL_LABEL: Record<SidebarPanel, string> = {
-  files: '프로젝트',
-  git: '소스 관리',
-  history: '채팅이력',
+  files: 'Project',
+  git: 'Source control',
+  history: 'Chat history',
 }
 
 /** 표시 순서. 기본값은 맨 앞이다. */
@@ -45,7 +46,7 @@ export function SidebarPanelSelect({
         aria-expanded={open}
       >
         <span className={`panel-select__caret${open ? ' panel-select__caret--open' : ''}`} />
-        {PANEL_LABEL[panel]}
+        {t(PANEL_LABEL[panel])}
         {/* 숫자는 소스 관리의 것이다 — 라벨이 '프로젝트'인데 붙으면 프로젝트 수로 읽힌다 */}
         {panel === 'git' && changeCount > 0 && (
           <span className="panel-select__count">{changeCount}</span>
@@ -68,7 +69,7 @@ export function SidebarPanelSelect({
                 setOpen(false)
               }}
             >
-              {PANEL_LABEL[candidate]}
+              {t(PANEL_LABEL[candidate])}
               {candidate === 'git' && changeCount > 0 && (
                 <span className="panel-select__count">{changeCount}</span>
               )}

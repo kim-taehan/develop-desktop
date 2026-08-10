@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ProjectRecord } from '../../shared/projects/record'
 import { CliBadge } from './CliBadge'
+import { t, tf } from '../../shared/i18n/messages'
 
 // 최상위 프로젝트 탭. 프로젝트 전환만 맡는다 — 내용은 사이드바와 터미널이 보여준다.
 //
@@ -30,19 +31,19 @@ export function ProjectTabs({
   onAdd,
 }: ProjectTabsProps): React.ReactElement {
   return (
-    <div className="tabs" role="tablist" aria-label="프로젝트 탭">
+    <div className="tabs" role="tablist" aria-label={t('Project tabs')}>
       {open.map((project, index) => (
         <span
           key={project.id}
           className={`tab${project.id === activeId ? ' tab--active' : ''}`}
           // 단축키만 두면 있다는 것 자체를 모른다 — 자리 번호를 여기 적어 둔다
-          title={index < 9 ? `${project.path}\n⌘${index + 1} · ⌘←→ 로 이동` : project.path}
+          title={index < 9 ? tf('{0}\n⌘{1} · ⌘←→ to switch', project.path, index + 1) : project.path}
         >
           <CliBadge cli={project.cli} />
           {/* 안 보는 탭이 일하는 중인지 알아야 여러 개를 동시에 돌리는 뜻이 산다.
               쉴 때도 자리는 남긴다 — 점이 사라질 때마다 글자가 밀리면 읽기 나쁘다 */}
           {busy.has(project.id) ? (
-            <span className="tab__busy" title="작업 중" aria-label="작업 중" />
+            <span className="tab__busy" title={t('Working')} aria-label={t('Working')} />
           ) : (
             <span className="tab__busy tab__busy--idle" aria-hidden="true" />
           )}
@@ -55,14 +56,14 @@ export function ProjectTabs({
           <button
             type="button"
             className="tab__close"
-            title="탭 닫기 (claude 도 함께 종료)"
+            title={t('Close tab (quits claude too)')}
             onClick={() => onClose(project.id)}
           >
             ×
           </button>
         </span>
       ))}
-      <button type="button" className="tab__add" title="프로젝트 열기…" onClick={onAdd}>
+      <button type="button" className="tab__add" title={t('Open project…')} onClick={onAdd}>
         +
       </button>
     </div>
@@ -117,7 +118,7 @@ function TabLabel({ project, active, onActivate, onRename }: TabLabelProps): Rea
             setEditing(false)
           }
         }}
-        aria-label="프로젝트 이름"
+        aria-label={t('Project name')}
       />
     )
   }

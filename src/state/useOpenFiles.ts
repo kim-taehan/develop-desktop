@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReadFileResult } from '../../shared/ipc/types'
 import { parseUnifiedDiff, type DiffRow } from './unifiedDiff'
+import { t, tf } from '../../shared/i18n/messages'
 
 // 한 프로젝트에서 열어 둔 파일들과 지금 보고 있는 탭.
 //
@@ -74,16 +75,16 @@ export interface OpenFilesApi {
 const AUTOSAVE_MS = 600
 
 const READ_REASON: Record<string, string> = {
-  not_allowed: '이 파일은 열 수 없습니다',
-  unreadable: '읽지 못했습니다',
-  too_large: '너무 커서 열 수 없습니다 (512KB 초과)',
-  binary: '텍스트 파일이 아닙니다',
+  not_allowed: 'This file cannot be opened',
+  unreadable: 'Could not read it',
+  too_large: 'Too large to open (over 512KB)',
+  binary: 'Not a text file',
 }
 
 const WRITE_REASON: Record<string, string> = {
-  not_allowed: '이 파일은 저장할 수 없습니다',
-  unwritable: '저장하지 못했습니다',
-  stale: '파일이 그 사이 바뀌었습니다 — 탭을 닫고 다시 열어 확인하세요',
+  not_allowed: 'This file cannot be saved',
+  unwritable: 'Could not save it',
+  stale: 'The file changed in the meantime — close the tab and reopen it to check',
 }
 
 export function useOpenFiles(projectId: string): OpenFilesApi {
@@ -130,7 +131,7 @@ export function useOpenFiles(projectId: string): OpenFilesApi {
       setFiles((current) =>
         current.some((file) => file.path === key)
           ? current
-          : [...current, { path: key, text: '', label: `${baseName(path)} (변경)` }],
+          : [...current, { path: key, text: '', label: tf('{0} (diff)', baseName(path)) }],
       )
 
       void window.dev.gitDiff(projectId, path, untracked).then((result) => {
@@ -163,7 +164,7 @@ export function useOpenFiles(projectId: string): OpenFilesApi {
       )
 
       if (!result.ok) {
-        setError(WRITE_REASON[result.reason] ?? '저장하지 못했습니다')
+        setError(t(WRITE_REASON[result.reason] ?? 'Could not save it'))
         // 그 사이 바뀐 파일은 더 시도하지 않는다 — 칠 때마다 같은 실패를 알리게 된다.
         // 고친 내용은 화면에 그대로 두고, 탭을 다시 열면 새로 읽어 풀린다.
         if (result.reason === 'stale') {
@@ -253,5 +254,5 @@ function baseName(path: string): string {
 
 function toFile(path: string, result: ReadFileResult): OpenFile {
   if (result.ok) return { path, text: result.text, mtimeMs: result.mtimeMs }
-  return { path, text: '', error: READ_REASON[result.reason] ?? '열지 못했습니다' }
+  return { path, text: '', error: t(READ_REASON[result.reason] ?? 'Could not open it') }
 }

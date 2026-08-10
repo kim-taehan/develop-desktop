@@ -3,6 +3,7 @@ import { tabCloseTargets } from '../state/tabCloseTargets'
 import { useTabStripScroll } from '../state/useTabStripScroll'
 import { isDirty, type ActiveTab, type OpenFile } from '../state/useOpenFiles'
 import { TreeMenu } from './TreeMenu'
+import { t } from '../../shared/i18n/messages'
 
 // 본문 탭 — claude 화면이 기본이고 연 파일이 옆에 붙는다.
 //
@@ -33,10 +34,10 @@ export function MainTabs({ files, active, onSelect, onClose }: MainTabsProps): R
   const menuItems = (path: string): { label: string; onSelect: () => void; disabled: boolean; hint?: string }[] => {
     const targets = tabCloseTargets(files, path)
     return [
-      { label: '닫기', paths: targets.self },
-      { label: '나머지 모두 닫기', paths: targets.others },
-      { label: '왼쪽 모두 닫기', paths: targets.left },
-      { label: '오른쪽 모두 닫기', paths: targets.right },
+      { label: t('Close'), paths: targets.self },
+      { label: t('Close others'), paths: targets.others },
+      { label: t('Close to the left'), paths: targets.left },
+      { label: t('Close to the right'), paths: targets.right },
     ].map((item) => ({
       label: item.label,
       disabled: item.paths.length === 0,
@@ -52,15 +53,15 @@ export function MainTabs({ files, active, onSelect, onClose }: MainTabsProps): R
         <button
           type="button"
           className="main-tabs__arrow"
-          title="왼쪽 탭 보기"
-          aria-label="왼쪽 탭 보기"
+          title={t('Scroll tabs left')}
+          aria-label={t('Scroll tabs left')}
           onClick={() => strip.scrollBy(-1)}
         >
           ‹
         </button>
       )}
 
-      <div className="main-tabs__strip" role="tablist" aria-label="본문 탭" ref={strip.ref}>
+      <div className="main-tabs__strip" role="tablist" aria-label={t('Editor tabs')} ref={strip.ref}>
         {/* claude 탭은 파일이 없어도 늘 보인다 — 지금 무엇을 보고 있는지가 항상 드러나야 한다 */}
         <button
           type="button"
@@ -90,7 +91,7 @@ export function MainTabs({ files, active, onSelect, onClose }: MainTabsProps): R
               onClick={() => onSelect(file.path)}
             >
               {isDirty(file) && (
-                <span className="main-tab__dirty" title="저장 안 됨" aria-label="저장 안 됨">
+                <span className="main-tab__dirty" title={t('Unsaved')} aria-label={t('Unsaved')}>
                   ●
                 </span>
               )}
@@ -99,7 +100,7 @@ export function MainTabs({ files, active, onSelect, onClose }: MainTabsProps): R
             <button
               type="button"
               className="main-tab__close"
-              title="닫기"
+              title={t('Close')}
               onClick={() => onClose(file.path)}
             >
               ×
@@ -112,8 +113,8 @@ export function MainTabs({ files, active, onSelect, onClose }: MainTabsProps): R
         <button
           type="button"
           className="main-tabs__arrow"
-          title="오른쪽 탭 보기"
-          aria-label="오른쪽 탭 보기"
+          title={t('Scroll tabs right')}
+          aria-label={t('Scroll tabs right')}
           onClick={() => strip.scrollBy(1)}
         >
           ›

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { HistoryEntry } from '../../shared/ipc/types'
+import { t, tf } from '../../shared/i18n/messages'
 
 // claude 대화 목록.
 //
@@ -34,11 +35,11 @@ export function HistoryList({
   }, [projectId, available])
 
   if (!available) {
-    return <p className="history__empty">claude 로 연 프로젝트에서만 볼 수 있습니다.</p>
+    return <p className="history__empty">{t('Only available for projects opened with claude.')}</p>
   }
-  if (entries === null) return <p className="history__empty">읽는 중…</p>
+  if (entries === null) return <p className="history__empty">{t('Loading…')}</p>
   if (entries.length === 0) {
-    return <p className="history__empty">이 폴더에서 나눈 대화가 없습니다.</p>
+    return <p className="history__empty">{t('No conversations in this folder yet.')}</p>
   }
 
   return (
@@ -49,7 +50,7 @@ export function HistoryList({
             type="button"
             className="history__row"
             onClick={() => onResume(entry.sessionId)}
-            title={`${entry.title}\n\n고르면 지금 터미널이 이 대화로 다시 시작합니다`}
+            title={tf('{0}\n\nPicking this restarts the terminal from that conversation', entry.title)}
           >
             <span className="history__title">{entry.title}</span>
             <span className="history__when">{when(entry.updatedAt)}</span>
@@ -63,13 +64,13 @@ export function HistoryList({
 /** 언제인지는 대략만 안다 — 정확한 시각보다 "얼마 전"이 찾는 데 낫다 */
 function when(epochMs: number): string {
   const minutes = Math.floor((Date.now() - epochMs) / 60_000)
-  if (minutes < 1) return '방금'
-  if (minutes < 60) return `${minutes}분 전`
+  if (minutes < 1) return t('just now')
+  if (minutes < 60) return tf('{0}m ago', minutes)
 
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}시간 전`
+  if (hours < 24) return tf('{0}h ago', hours)
 
   const days = Math.floor(hours / 24)
-  if (days < 30) return `${days}일 전`
+  if (days < 30) return tf('{0}d ago', days)
   return new Date(epochMs).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })
 }

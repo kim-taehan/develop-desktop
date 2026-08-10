@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../../shared/i18n/messages'
 
 // 터미널 안에서 글자 찾기 (⌘F).
 //
@@ -36,8 +37,8 @@ export function TerminalFind({ onFind, onClose }: TerminalFindProps): React.Reac
         type="text"
         className={`tfind__input${missing ? ' tfind__input--missing' : ''}`}
         value={query}
-        placeholder="터미널에서 찾기"
-        aria-label="터미널에서 찾기"
+        placeholder={t('Find in terminal')}
+        aria-label={t('Find in terminal')}
         onChange={(event) => {
           setQuery(event.target.value)
           setMissing(false)
@@ -54,13 +55,13 @@ export function TerminalFind({ onFind, onClose }: TerminalFindProps): React.Reac
           }
         }}
       />
-      <button type="button" className="tfind__step" title="이전 (⇧Enter)" onClick={() => search(true)}>
+      <button type="button" className="tfind__step" title={t('Previous (⇧Enter)')} onClick={() => search(true)}>
         ↑
       </button>
-      <button type="button" className="tfind__step" title="다음 (Enter)" onClick={() => search(false)}>
+      <button type="button" className="tfind__step" title={t('Next (Enter)')} onClick={() => search(false)}>
         ↓
       </button>
-      <button type="button" className="tfind__close" title="닫기 (Esc)" onClick={onClose}>
+      <button type="button" className="tfind__close" title={t('Close (Esc)')} onClick={onClose}>
         ×
       </button>
     </div>

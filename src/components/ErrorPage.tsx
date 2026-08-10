@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { t } from '../../shared/i18n/messages'
 
 // 흰 화면의 마지막 방어선.
 //
@@ -27,7 +28,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   override componentDidCatch(error: Error): void {
-    console.error('[renderer] 렌더 실패:', error)
+    console.error('[renderer] render failed:', error)
   }
 
   override render(): ReactNode {
@@ -51,20 +52,20 @@ export function ErrorPage({
 
   return (
     <div className="crash" role="alert">
-      <h1 className="crash__title">화면을 그리지 못했습니다</h1>
-      <p className="crash__message">{message === '' ? '알 수 없는 오류' : message}</p>
+      <h1 className="crash__title">{t('Could not draw the screen')}</h1>
+      <p className="crash__message">{message === '' ? t('Unknown error') : message}</p>
       {/* 작업 중이던 터미널은 살아 있다는 사실을 먼저 말한다 — 이걸 모르면 앱을 껐다 켠다 */}
       <p className="crash__hint">
-        진행 중인 작업은 그대로입니다. 다시 불러오면 하던 자리로 돌아갑니다.
+        {t('Your work in progress is untouched. Reloading brings you back to where you were.')}
       </p>
       {stack !== undefined && (
         <details className="crash__details">
-          <summary className="crash__summary">자세한 내용</summary>
+          <summary className="crash__summary">{t('Details')}</summary>
           <pre className="crash__stack">{stack}</pre>
         </details>
       )}
       <button type="button" className="crash__reload" onClick={onReload}>
-        다시 불러오기
+        {t('Reload')}
       </button>
     </div>
   )
@@ -82,7 +83,7 @@ export function installBlankScreenGuard(
   render: (error: unknown) => void,
 ): void {
   const showIfBlank = (error: unknown): void => {
-    console.error('[renderer] 처리되지 않은 오류:', error)
+    console.error('[renderer] unhandled error:', error)
     if (container.childElementCount === 0) render(error)
   }
   window.addEventListener('error', (event) => showIfBlank(event.error ?? event.message))

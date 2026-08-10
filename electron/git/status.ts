@@ -2,6 +2,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { EMPTY_GIT_STATE, type GitFileStatus, type GitState } from '../../shared/git/state'
 import { describeFailure, runGit } from './run'
+import { t } from '../../shared/i18n/messages'
 
 // `git status` 와 `git diff --numstat` 을 읽어 화면이 그릴 모양으로 만든다.
 //
@@ -31,7 +32,7 @@ export async function readGitState(root: string): Promise<GitState> {
   if (status.code !== 0) {
     // 저장소가 아닌 것은 오류가 아니다 — 패널이 "git 저장소가 아닙니다" 를 그린다
     if (status.stderr.includes('not a git repository')) return { ...EMPTY_GIT_STATE }
-    return { ...EMPTY_GIT_STATE, isRepo: true, error: status.stderr.trim() || 'git status 실패' }
+    return { ...EMPTY_GIT_STATE, isRepo: true, error: status.stderr.trim() || t('git status failed') }
   }
 
   const state = parseStatus(status.stdout)

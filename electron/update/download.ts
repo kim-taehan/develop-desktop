@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { net } from 'electron'
 import { percentOf } from './replace'
+import { t, tf } from '../../shared/i18n/messages'
 
 // 새 판을 받아서 풀고, 정말 쓸 만한지 본다.
 //
@@ -59,8 +60,8 @@ async function fetchTo(
   // global fetch 가 아니라 net.fetch 다 — 회사 프록시와 사내 CA 를 Chromium 의
   // 네트워크 스택은 이미 알고 있지만 Node 의 fetch 는 모른다 (check.ts 와 같은 이유).
   const response = await net.fetch(url)
-  if (!response.ok) throw new Error(`받지 못했습니다 (${response.status})`)
-  if (response.body === null) throw new Error('받은 내용이 비었습니다')
+  if (!response.ok) throw new Error(tf('Download failed ({0})', response.status))
+  if (response.body === null) throw new Error(t('The download was empty'))
 
   const total = Number(response.headers.get('content-length') ?? 0)
   const file = createWriteStream(path)
@@ -92,7 +93,7 @@ async function fetchTo(
 async function findApp(dir: string): Promise<string> {
   const entries = await readdir(dir)
   const app = entries.find((entry) => entry.endsWith('.app'))
-  if (app === undefined) throw new Error('받은 파일 안에 앱이 없습니다')
+  if (app === undefined) throw new Error(t('No app inside the downloaded file'))
   return join(dir, app)
 }
 
@@ -110,12 +111,12 @@ async function verify(app: string, expected: string): Promise<void> {
     'Print :CFBundleShortVersionString',
     plist,
   ]).then((result) => result.stdout.trim())
-  if (found !== expected) throw new Error(`받은 것이 ${found} 입니다 (${expected} 를 기대)`)
+  if (found !== expected) throw new Error(tf('Got {0} but expected {1}', found, expected))
 
   try {
     await run('/usr/bin/codesign', ['--verify', app])
   } catch {
-    throw new Error('서명이 성하지 않습니다')
+    throw new Error(t('The signature is not intact'))
   }
 
   // net.fetch 로 받은 파일에는 붙지 않는다. 그래도 한 번 지운다 — 붙었을 때의 증상이

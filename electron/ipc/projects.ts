@@ -3,6 +3,7 @@ import { IPC } from '../../shared/ipc/channels'
 import { toCliKind, type CliKind } from '../../shared/cli'
 import type { ProjectRegistry } from '../projects/registry'
 import type { CliTerminal } from '../pty/terminal'
+import { t } from '../../shared/i18n/messages'
 
 // 프로젝트 목록과 설정을 **바꾸는** 핸들러들.
 //
@@ -41,7 +42,7 @@ export function registerProjectIpc({
     const window = getWindow()
     const options = {
       properties: ['openDirectory' as const, 'createDirectory' as const],
-      title: '작업 폴더 선택',
+      title: t('Choose a working folder'),
     }
     const result = window
       ? await dialog.showOpenDialog(window, options)

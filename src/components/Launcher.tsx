@@ -4,6 +4,7 @@ import { sortProjects, type ProjectRecord } from '../../shared/projects/record'
 import { fuzzyMatch } from '../state/fuzzy'
 import { CliBadge } from './CliBadge'
 import { CliSelect } from './CliSelect'
+import { t } from '../../shared/i18n/messages'
 
 // 런처 — 첫 실행 화면이자 "+" 로 프로젝트를 더할 때 거치는 화면.
 //
@@ -63,7 +64,7 @@ export function Launcher({
           </span>
           Develop Desktop
         </p>
-        <h1 className="launcher__title">어느 폴더에서 일할까요?</h1>
+        <h1 className="launcher__title">{t('Which folder do you want to work in?')}</h1>
 
         <div className="launcher__cli">
           <CliSelect value={cli} onChange={setCli} label="CLI" />
@@ -75,26 +76,26 @@ export function Launcher({
               // 이미 기본값인 것을 다시 눌러 끌 수는 없다 — 기본값이 없는 상태가 없다
               disabled={cli === defaultCli}
             />
-            기본값으로
+            {t('Set as default')}
           </label>
         </div>
 
         <button type="button" className="launcher__open" onClick={() => onPick(cli)}>
-          폴더 열기
+          {t('Open folder')}
         </button>
 
         {failure !== null && <p className="launcher__failure">{failure}</p>}
 
         {onCancel && (
           <button type="button" className="launcher__back" onClick={onCancel}>
-            지금 화면으로 돌아가기
+            {t('Back to what I was doing')}
           </button>
         )}
       </section>
 
       <section className="launcher__pick">
         {recent.length === 0 ? (
-          <p className="launcher__none">아직 연 프로젝트가 없습니다. 폴더를 열면 여기에 쌓입니다.</p>
+          <p className="launcher__none">{t('No projects yet. Folders you open collect here.')}</p>
         ) : (
           <>
             {recent.length >= FILTER_FROM && (
@@ -103,15 +104,15 @@ export function Launcher({
                 className="launcher__filter"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="이름이나 경로로 거르기"
-                aria-label="최근 프로젝트 거르기"
+                placeholder={t('Filter by name or path')}
+                aria-label={t('Filter recent projects')}
               />
             )}
 
-            {shown.length === 0 && <p className="launcher__none">거른 결과가 없습니다.</p>}
+            {shown.length === 0 && <p className="launcher__none">{t('Nothing matches that filter.')}</p>}
 
-            <ProjectGroup label="즐겨찾기" items={favorites} onOpen={onOpen} />
-            <ProjectGroup label="최근" items={rest} onOpen={onOpen} />
+            <ProjectGroup label={t('Favorites')} items={favorites} onOpen={onOpen} />
+            <ProjectGroup label={t('Recent')} items={rest} onOpen={onOpen} />
           </>
         )}
       </section>

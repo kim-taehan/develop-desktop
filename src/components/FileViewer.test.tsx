@@ -41,7 +41,7 @@ describe('FileViewer', () => {
       <FileViewer file={{ path: 'README.md', text: '# 제목\n' }} onEdit={noop} onFlush={noop} />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: '원문' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Source' }))
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
   })
 
@@ -50,19 +50,19 @@ describe('FileViewer', () => {
       <FileViewer file={{ path: 'src/a.ts', text: 'const a = 1\n' }} onEdit={noop} onFlush={noop} />,
     )
 
-    expect(screen.queryByRole('button', { name: '미리보기' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Preview' })).toBeNull()
   })
 
   it('못 읽은 파일은 사유만 보여준다', () => {
     render(
       <FileViewer
-        file={{ path: 'blob.bin', text: '', error: '텍스트 파일이 아닙니다' }}
+        file={{ path: 'blob.bin', text: '', error: 'Not a text file' }}
         onEdit={noop}
         onFlush={noop}
       />,
     )
 
-    expect(screen.getByText('텍스트 파일이 아닙니다')).toBeTruthy()
+    expect(screen.getByText('Not a text file')).toBeTruthy()
   })
 
   it('충돌 표시가 서면 왜 저장이 멈췄는지 말한다', () => {
@@ -74,7 +74,7 @@ describe('FileViewer', () => {
       />,
     )
 
-    expect(screen.getByText(/자동 저장을 멈췄습니다/)).toBeTruthy()
+    expect(screen.getByText(/autosave stopped/)).toBeTruthy()
   })
 
   it('미리보기도 편집 버퍼를 보여준다 — 디스크보다 화면이 최신이다', () => {

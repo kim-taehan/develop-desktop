@@ -2,6 +2,7 @@ import type { FileEntry } from '../../shared/ipc/types'
 import { hasChangesUnder, STATUS_LETTER, type GitBadgeMap } from '../state/gitBadge'
 import type { FileTreeApi } from '../state/useFileTree'
 import { NameInput } from './FileTreeNameInput'
+import { t } from '../../shared/i18n/messages'
 
 // 트리를 **그리는** 재귀 한 쌍: 한 층(Level)과 그 안의 한 줄(Node).
 //
@@ -93,7 +94,7 @@ function Node({ entry, depth, tree, badges, onOpenFile, onPickFile, ...rest }: N
           ) : (
             entry.isDirectory &&
             hasChangesUnder(badges, entry.path) && (
-              <span className="tree__badge tree__badge--under" title="이 안에 바뀐 파일이 있습니다">
+              <span className="tree__badge tree__badge--under" title={t('Contains changed files')}>
                 ●
               </span>
             )
@@ -104,7 +105,7 @@ function Node({ entry, depth, tree, badges, onOpenFile, onPickFile, ...rest }: N
           <button
             type="button"
             className="tree__mention"
-            title="CLI 에게 경로 넣기"
+            title={t('Insert path into the CLI')}
             onClick={() => onPickFile(entry.path)}
           >
             ＠

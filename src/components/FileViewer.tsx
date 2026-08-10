@@ -4,6 +4,7 @@ import rehypeHighlight from 'rehype-highlight'
 import remarkGfm from 'remark-gfm'
 import type { OpenFile } from '../state/useOpenFiles'
 import { CodeEditor } from './CodeEditor'
+import { t, tf } from '../../shared/i18n/messages'
 
 // 파일 내용.
 //
@@ -11,8 +12,8 @@ import { CodeEditor } from './CodeEditor'
 // 타이핑이 멈추면 알아서 저장한다 (useOpenFiles). 연 뒤 파일이 그 사이 바뀌었으면
 // (claude 도 같은 파일을 고친다) 덮지 않고 알린다 — 판단은 mtime 이 한다.
 //
-// 마크다운만 미리보기와 원문을 오갈 수 있다. 미리보기는 읽기 전용이고,
-// 원문으로 넘기면 다른 파일과 똑같이 고칠 수 있다.
+// 마크다운만 {t('Preview')}와 {t('Source')}을 오갈 수 있다. {t('Preview')}는 읽기 전용이고,
+// {t('Source')}으로 넘기면 다른 파일과 똑같이 고칠 수 있다.
 
 export interface FileViewerProps {
   file: OpenFile
@@ -22,7 +23,7 @@ export interface FileViewerProps {
 }
 
 export function FileViewer({ file, onEdit, onFlush }: FileViewerProps): React.ReactElement {
-  // 마크다운은 원문과 미리보기 중에 고를 수 있다. 기본은 미리보기 —
+  // 마크다운은 {t('Source')}과 {t('Preview')} 중에 고를 수 있다. 기본은 {t('Preview')} —
   // 문서를 열었으면 읽으려는 것이지 문법을 보려는 게 아니다.
   const [preview, setPreview] = useState(true)
   const markdown = isMarkdown(file.path)
@@ -35,7 +36,7 @@ export function FileViewer({ file, onEdit, onFlush }: FileViewerProps): React.Re
   return (
     <div className="viewer">
       <div className="viewer__bar">
-        <span className="viewer__lines">{shown.split('\n').length.toLocaleString()}줄</span>
+        <span className="viewer__lines">{tf('{0} lines', shown.split('\n').length.toLocaleString())}</span>
 
         {markdown && (
           <span className="viewer__modes">
@@ -45,7 +46,7 @@ export function FileViewer({ file, onEdit, onFlush }: FileViewerProps): React.Re
               className={`viewer__mode${preview ? ' viewer__mode--on' : ''}`}
               onClick={() => setPreview(true)}
             >
-              미리보기
+              {t('Preview')}
             </button>
             <button
               type="button"
@@ -53,14 +54,14 @@ export function FileViewer({ file, onEdit, onFlush }: FileViewerProps): React.Re
               className={`viewer__mode${preview ? '' : ' viewer__mode--on'}`}
               onClick={() => setPreview(false)}
             >
-              원문
+              {t('Source')}
             </button>
           </span>
         )}
 
         {file.conflict === true && (
           <span className="viewer__conflict">
-            파일이 그 사이 바뀌어 자동 저장을 멈췄습니다 — 탭을 닫고 다시 열어 확인하세요
+            {t('The file changed in the meantime, so autosave stopped — close the tab and reopen it to check')}
           </span>
         )}
       </div>

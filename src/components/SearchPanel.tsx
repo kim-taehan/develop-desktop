@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SearchMatch } from '../../shared/ipc/types'
+import { t, tf } from '../../shared/i18n/messages'
 
 // 내용 검색 (⌘⇧F).
 //
@@ -67,35 +68,35 @@ export function SearchPanel({
   }, [query, run])
 
   return (
-    <div className="modal" role="dialog" aria-label="내용 검색" onClick={onClose}>
+    <div className="modal" role="dialog" aria-label={t('Search contents')} onClick={onClose}>
       <div className="palette palette--wide" onClick={(event) => event.stopPropagation()}>
         <input
           ref={inputRef}
           className="palette__input"
           value={query}
-          placeholder="찾을 내용"
+          placeholder={t('Text to find')}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Escape') onClose()
             // 기다리지 않고 지금 찾고 싶을 때
             if (event.key === 'Enter') void run(query)
           }}
-          aria-label="찾을 내용"
+          aria-label={t('Text to find')}
         />
 
         {state.status === 'idle' && (
           <div className="palette__empty">
-            {query.trim() === '' ? '찾을 내용을 입력하세요' : `${MIN_QUERY}글자 이상 입력하세요`}
+            {query.trim() === '' ? t('Type what you want to find') : tf('Type at least {0} characters', MIN_QUERY)}
           </div>
         )}
-        {state.status === 'searching' && <div className="palette__empty">찾는 중…</div>}
+        {state.status === 'searching' && <div className="palette__empty">{t('Searching…')}</div>}
         {state.status === 'done' && state.matches.length === 0 && (
-          <div className="palette__empty">찾지 못했습니다</div>
+          <div className="palette__empty">{t('Nothing found')}</div>
         )}
 
         {state.status === 'done' && state.matches.length > 0 && (
           <>
-            <div className="palette__note">{state.matches.length}곳</div>
+            <div className="palette__note">{tf('{0} hits', state.matches.length)}</div>
             <ul className="palette__list">
               {state.matches.map((match, index) => (
                 <li key={`${match.file}-${match.line}-${index}`}>
@@ -117,7 +118,7 @@ export function SearchPanel({
               ))}
             </ul>
             {/* 잘렸다는 사실을 감추지 않는다 */}
-            {state.truncated && <div className="palette__note">결과가 많아 일부만 보여줍니다</div>}
+            {state.truncated && <div className="palette__note">{t('Many results — showing only some')}</div>}
           </>
         )}
       </div>

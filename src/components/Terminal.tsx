@@ -30,6 +30,17 @@ interface Props {
  */
 const MIN_COLS = 20
 
+/** ⌘C. ⌃C 는 중단이지 복사가 아니다 — 맥의 ⌘ 만 본다. */
+function isCopy(event: KeyboardEvent): boolean {
+  return (
+    event.type === 'keydown' &&
+    event.metaKey &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    event.key.toLowerCase() === 'c'
+  )
+}
+
 /**
  * 지금 테마의 터미널 색. **CSS 변수에서 읽는다** — 팔레트를 두 벌 두면
  * 테마를 하나 고칠 때마다 여기도 같이 고쳐야 하고, 잊으면 터미널만 옛 색으로 남는다.
@@ -62,7 +73,19 @@ export function Terminal({ projectId, kind, active, resumeId, theme }: Props): R
     })
     // 창 단축키는 claude 에게 보내지 않는다. false 를 주면 xterm 이 그 키를 처리하지
     // 않고 이벤트는 그대로 document 까지 올라가 ProjectPane 이 받는다.
-    xterm.attachCustomKeyEventHandler((event) => shortcutOf(event) === null)
+    //
+    // ⌘C 만은 여기서 끝낸다. 브라우저는 ⌘C 를 copy 이벤트로 바꿔 주고 xterm 이 그때
+    // 고른 글자를 클립보드에 넣지만, Electron 에는 그 길이 없다 — 앱 메뉴의 복사가
+    // 대신 도는데 그쪽은 **DOM 선택**만 본다. 터미널의 선택은 xterm 이 자기가 그리는
+    // 것이라 DOM 에는 없고, 그래서 선택이 보이는데도 ⌘C 가 빈손으로 돌았다.
+    // 고른 것이 없으면 지나보낸다 — ⌃C(중단)는 건드리지 않는다.
+    xterm.attachCustomKeyEventHandler((event) => {
+      if (isCopy(event) && xterm.hasSelection()) {
+        window.dev.copyText(xterm.getSelection())
+        return false
+      }
+      return shortcutOf(event) === null
+    })
 
     const fit = new FitAddon()
     xterm.loadAddon(fit)

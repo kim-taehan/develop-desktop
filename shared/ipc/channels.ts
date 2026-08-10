@@ -39,6 +39,8 @@ export const IPC = {
   uiPrefs: 'ui:prefs',
   /** 테마나 언어 한 칸을 바꾼다 */
   setUiPref: 'ui:set-pref',
+  /** 터미널에서 고른 글자를 클립보드에 넣는다 (⌘C). 메인의 clipboard 를 거친다. */
+  copyText: 'clipboard:write',
   /** 메인 → 렌더러: 메뉴에서 "여러 프로젝트에 보내기" 를 골랐다 */
   openBroadcast: 'broadcast:open',
   /** 메인 → 렌더러: 그 프로젝트 폴더에서 뭔가 바뀌었다 */

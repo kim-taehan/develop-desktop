@@ -30,7 +30,7 @@ export interface ShellDrawer {
   focus: 'main' | 'drawer'
   /** ⌘↓ — 셸로 내려간다. 접혀 있으면 펴면서 간다. */
   goDown: () => void
-  /** ⌘↑ — 본문으로 올라온다. **드로어는 그대로 둔다** — 로그를 보며 치는 것이 이 기능이다. */
+  /** ⌘↑ — 본문으로 올라오면서 **접는다**. 칸은 내려가 있는 동안만 보인다. */
   goUp: () => void
   /** 접는다. 포커스는 본문으로 돌려준다 — 안 보이는 칸이 키를 쥐고 있으면 안 된다. */
   close: () => void
@@ -57,13 +57,16 @@ export function useShellDrawer(): ShellDrawer {
     setFocus('drawer')
   }, [])
 
-  const goUp = useCallback(() => setFocus('main'), [])
-
   const close = useCallback(() => {
     setOpen(false)
     window.dev.setUiPref('shellDrawerOpen', '0')
     setFocus('main')
   }, [])
+
+  // ⌘↑ 와 ⌄ 는 같은 일이다 — 올라오면 칸은 접힌다.
+  // 셸 자체는 죽지 않는다(everOpened 가 남는다). 다시 ⌘↓ 하면 그때까지 흘러간
+  // 출력이 그대로 있다.
+  const goUp = close
 
   const startDrag = useCallback((event: React.MouseEvent) => {
     event.preventDefault()

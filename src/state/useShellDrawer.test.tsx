@@ -44,20 +44,17 @@ describe('useShellDrawer — 펴고 접기', () => {
     expect(result.current.everOpened).toBe(true)
   })
 
-  /**
-   * 이것이 이 기능의 핵심이다.
-   *
-   * 로그가 흐르는 것을 보면서 claude 에 치는 것이 목적이라, 올라올 때 칸을 접어
-   * 버리면 볼 것이 사라진다.
-   */
-  it('⌘↑ 로 올라와도 드로어는 열린 채다', () => {
+  // 칸은 내려가 있는 동안만 보인다 — 올라오면 접는다
+  it('⌘↑ 로 올라오면 드로어를 접는다', () => {
     stubUiPrefs()
     const { result } = renderHook(() => useShellDrawer())
 
     act(() => result.current.goDown())
     act(() => result.current.goUp())
     expect(result.current.focus).toBe('main')
-    expect(result.current.open).toBe(true)
+    expect(result.current.open).toBe(false)
+    // 셸은 죽지 않는다 — 다시 내려가면 그때까지의 출력이 그대로 있어야 한다
+    expect(result.current.everOpened).toBe(true)
   })
 
   it('접으면 포커스를 본문으로 돌려준다 — 안 보이는 칸이 키를 쥐면 안 된다', () => {
